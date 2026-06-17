@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Applications Panel – New IA Prototype</title>
+
+  <script>(function(){
+    var S=['light','light-hc','dark','dark-hc'];
+    var A=['underline','spacing','expand','reduce-motion','focus-anim'];
+    function apply(){try{
+      var r=document.documentElement;
+      var s=localStorage.getItem('vanilla-skin')||'light';
+      S.forEach(function(c){r.classList.remove(c);});
+      r.classList.add(S.indexOf(s)>-1?s:'light');
+      if(localStorage.getItem('vanilla-cms-style')==='1'){
+        r.style.setProperty('--rounded-sm','4px');
+        r.style.setProperty('--rounded-md','8px');
+        r.style.setProperty('--rounded-lg','16px');
+      }else{
+        r.style.removeProperty('--rounded-sm');
+        r.style.removeProperty('--rounded-md');
+        r.style.removeProperty('--rounded-lg');
+      }
+      var a={}; try{a=JSON.parse(localStorage.getItem('vanilla-a11y')||'{}');}catch(_){}
+      A.forEach(function(k){r.classList.toggle('a11y-'+k, !!a[k]);});
+    }catch(e){}}
+    apply();
+    window.addEventListener('pageshow',apply);
+  })()</script>
+
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../tokens-high-contrast.css">
+  <link rel="stylesheet" href="../tokens-dark.css">
+  <link rel="stylesheet" href="../components.css">
+  <script src="../icons.js"></script>
+
+  <style>
+    html, body { height: 100%; }
+
+    /* ── Panel collapse ── */
+    body { grid-template-columns: 320px 1fr; transition: grid-template-columns 200ms ease; }
+    body.cp-collapsed { grid-template-columns: 0 1fr; }
+    .control-panel { transition: width 200ms ease; }
+    body.cp-collapsed .control-panel { width: 0; overflow: hidden; border-right-width: 0; }
+
+    /* ── Header actions ── */
+    .control-panel__actions {
+      align-items: center;
+      display: flex;
+      flex-shrink: 0;
+      gap: var(--spacing-2);
+      margin-left: auto;
+    }
+    .control-panel__close { order: 1; }
+    .control-panel__close:not(:focus-visible) {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .control-panel:focus { outline: none; }
+
+    /* ── Tooltip wrapper ── */
+    .cp-tip { position: relative; display: inline-flex; }
+    .cp-tip__bubble {
+      position: absolute;
+      top: calc(100% + var(--spacing-2));
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+      z-index: 20;
+    }
+    .cp-tip:hover .cp-tip__bubble,
+    .cp-tip:focus-within .cp-tip__bubble { opacity: 1; }
+
+    /* ── Accessibility skip-link trigger ───────────────────────────── */
+    .a11y-trigger {
+      position: fixed; top: 0; left: 0; z-index: 1100;
+      display: inline-flex; align-items: center; gap: var(--spacing-3);
+      background: var(--color-dark-d2); color: var(--color-white);
+      border: 0; border-radius: 0 0 var(--rounded-md) 0;
+      padding: var(--spacing-4) var(--spacing-6);
+      font-family: var(--font-family-base); font-size: var(--font-size-base);
+      font-weight: var(--font-weight-semi); cursor: pointer;
+      opacity: 0; pointer-events: none;
+      transform: translateY(calc(-1 * (var(--spacing-9) + var(--spacing-8))));
+      transition: transform 150ms ease, opacity 150ms ease;
+    }
+    .a11y-trigger:focus-visible {
+      opacity: 1; pointer-events: auto; transform: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* ── Accessibility modal options ─────────────────────────────────── */
+    .modal-overlay[hidden] { display: none; }
+    .a11y-option { padding: var(--spacing-5) 0; }
+    .a11y-option + .a11y-option { border-top: 1px solid var(--color-secondary-l3); }
+    .a11y-option .toggle__label { font-weight: var(--font-weight-bold); }
+    .a11y-option__desc { margin: var(--spacing-3) 0 0; color: var(--color-dark); opacity: 0.65; }
+
+    /* ── Accessibility feature effects ───────────────────────────────── */
+    html.a11y-underline a { text-decoration: underline; }
+    html.a11y-spacing body { letter-spacing: 0.08em; word-spacing: 0.16em; line-height: 1.7; }
+    html.a11y-expand .control-panel__title,
+    html.a11y-expand .control-panel__item { overflow: visible; white-space: normal; text-overflow: clip; }
+    html.a11y-reduce-motion *, html.a11y-reduce-motion *::before, html.a11y-reduce-motion *::after {
+      transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+    }
+    @keyframes apps-focus-pop { from { transform: scale(0.94); } to { transform: scale(1); } }
+    html.a11y-focus-anim :focus-visible { animation: apps-focus-pop 180ms ease-out; }
+
+    /* ── User menu (avatar → dropdown) ──────────────────────────────── */
+    .user-menu { position: relative; }
+    .user-menu__trigger { border: 0; padding: 0; background: transparent; cursor: pointer; }
+    .user-menu__trigger:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .user-menu__dropdown {
+      position: absolute; top: calc(100% + var(--spacing-3)); right: 0;
+      z-index: 60; max-height: calc(100vh - var(--spacing-9) - var(--spacing-7)); overflow-y: auto;
+    }
+    .user-menu:not(.is-open) .user-menu__dropdown { display: none; }
+
+    /* ── Panel name picker ──────────────────────────────────────────
+       Wraps the sticker + title in a button that triggers the global
+       menu dropdown. Flex-grows to fill the header, leaving room for
+       the action buttons on the right. */
+    .cp-name-picker {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cp-name-picker__btn {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      background: none;
+      border: none;
+      border-radius: var(--rounded-sm, 2px);
+      cursor: pointer;
+      padding: var(--spacing-1) var(--spacing-2);
+      max-width: 100%;
+      font-family: inherit;
+      color: var(--color-dark);
+      transition: background 120ms ease;
+    }
+    .cp-name-picker__btn:hover { background: var(--color-hover, rgba(0,0,0,.04)); }
+    .cp-name-picker__btn:focus-visible {
+      outline: 2px solid var(--color-focus-ring, var(--color-primary));
+      outline-offset: 1px;
+    }
+    .cp-name-picker__btn .control-panel__sticker { flex-shrink: 0; }
+    .cp-name-picker__btn .control-panel__title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cp-name-picker__btn .lexicon-icon.caret {
+      flex-shrink: 0;
+      color: var(--color-secondary);
+      font-size: 10px;
+      width: 10px;
+      height: 10px;
+      transition: transform 150ms ease;
+    }
+    .cp-name-picker__btn[aria-expanded="true"] .lexicon-icon.caret {
+      transform: rotate(180deg);
+    }
+
+    /* ── Global menu dropdown ── */
+    .cp-global-menu {
+      position: absolute;
+      top: calc(100% + var(--spacing-1));
+      left: 0;
+      width: 220px;
+      z-index: 500;
+      padding: var(--spacing-2) 0;
+    }
+    .cp-global-menu[hidden] { display: none; }
+
+    /* Panel items: larger icon + label layout */
+    .cp-global-menu .gm-item {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-4);
+      padding: var(--spacing-3) var(--spacing-5);
+      cursor: pointer;
+      color: var(--color-dark);
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-semi);
+      background: none;
+      border: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      transition: background 120ms;
+      border-radius: 0;
+    }
+    .cp-global-menu .gm-item:hover { background: var(--color-light); }
+    .cp-global-menu .gm-item__icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--color-primary);
+    }
+    .cp-global-menu .gm-item__icon .lexicon-icon {
+      width: 24px;
+      height: 24px;
+    }
+    .cp-global-menu .gm-item--control-panel .gm-item__icon {
+      color: var(--color-secondary);
+    }
+    .cp-global-menu .gm-item__label { flex: 1; }
+
+    /* Sites section */
+    .cp-global-menu .gm-section-title {
+      padding: var(--spacing-4) var(--spacing-5) var(--spacing-2);
+      font-size: 11px;
+      font-weight: var(--font-weight-bold);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--color-secondary);
+    }
+
+    .cp-global-menu .gm-site {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-3);
+      padding: var(--spacing-2) var(--spacing-5);
+      cursor: pointer;
+      color: var(--color-dark);
+      font-size: var(--font-size-base);
+      background: none;
+      border: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      transition: background 120ms;
+    }
+    .cp-global-menu .gm-site:hover { background: var(--color-light); }
+    .cp-global-menu .gm-site--active {
+      color: var(--color-primary);
+      font-weight: var(--font-weight-semi);
+      background: var(--color-primary-l3);
+    }
+    .cp-global-menu .gm-site--active:hover { background: var(--color-primary-l2); }
+
+    .gm-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .gm-dot--primary  { background: var(--color-primary); }
+    .gm-dot--warning  { background: var(--color-warning); }
+    .gm-dot--secondary{ background: var(--color-secondary); }
+
+    /* ════════════════════════════════════════════════
+       HOME PAGE
+       ════════════════════════════════════════════════ */
+    .home-page {
+      padding: var(--spacing-7) var(--spacing-8) var(--spacing-10);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-7);
+      min-height: 100%;
+    }
+
+    /* ── Shared card shell ── */
+    .hcard {
+      background: var(--color-white);
+      border: 1px solid var(--color-light-d2);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .hcard__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-4) var(--spacing-5);
+      border-bottom: 1px solid var(--color-light-d1);
+    }
+    .hcard__title {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-dark);
+      margin: 0;
+    }
+
+    /* ── Quick Actions ── */
+    .quick-actions-bar {
+      background: var(--color-white);
+      border: 1px solid var(--color-light-d2);
+      border-radius: 16px;
+      padding: var(--spacing-4) var(--spacing-5);
+    }
+    .quick-actions-bar__label {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-dark);
+      margin: 0 0 var(--spacing-4);
+    }
+    .quick-actions-list {
+      display: flex;
+      gap: var(--spacing-3);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      flex-wrap: wrap;
+    }
+    .quick-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-3);
+      padding: var(--spacing-2) var(--spacing-4);
+      background: var(--color-white);
+      border: 1px solid var(--color-light-d2);
+      border-radius: var(--rounded-sm);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: var(--font-size-base);
+      color: var(--color-dark);
+      transition: background 120ms, border-color 120ms;
+      white-space: nowrap;
+    }
+    .quick-action-btn:hover {
+      background: var(--color-light);
+      border-color: var(--color-light-d2);
+    }
+    .quick-action-btn .lexicon-icon {
+      color: var(--color-secondary);
+      flex-shrink: 0;
+    }
+
+    /* ── Two-column layout ── */
+    .home-cols {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: var(--spacing-6);
+      align-items: start;
+    }
+    .home-col { display: flex; flex-direction: column; gap: var(--spacing-6); }
+
+    /* ── Generic row item ── */
+    .hrow {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-4);
+      padding: var(--spacing-4) var(--spacing-5);
+      border-bottom: 1px solid var(--color-light-d1);
+      transition: background 120ms;
+    }
+    .hrow:last-child { border-bottom: none; }
+    .hrow:hover { background: var(--color-light); }
+
+    .hrow__icon {
+      width: 32px; height: 32px;
+      border-radius: var(--rounded-sm);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .hrow__icon .lexicon-icon { width: 16px; height: 16px; }
+    .hrow__icon--warning { background: var(--color-warning-l2); color: var(--color-warning); }
+    .hrow__icon--danger  { background: var(--color-danger-l2);  color: var(--color-danger);  }
+    .hrow__icon--info    { background: var(--color-info-l2);    color: var(--color-info);    }
+    .hrow__icon--neutral { background: var(--color-light-d1);   color: var(--color-secondary); }
+
+    .hrow__body {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .hrow__title {
+      font-size: var(--font-size-base);
+      color: var(--color-primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hrow__meta {
+      font-size: var(--font-size-sm);
+      color: var(--color-secondary);
+    }
+    .hrow__actions {
+      display: flex; align-items: center; gap: var(--spacing-2);
+      flex-shrink: 0;
+    }
+    .hrow__badge {
+      font-size: 11px;
+      font-weight: var(--font-weight-bold);
+      padding: 1px 6px;
+      border-radius: 10px;
+      line-height: 18px;
+    }
+    .hrow__badge--warning { background: var(--color-warning-l2); color: var(--color-warning-d1); }
+    .hrow__badge--danger  { background: var(--color-danger-l2);  color: var(--color-danger-d1); }
+    .hrow__badge--info    { background: var(--color-info-l2);    color: var(--color-info-d1); }
+
+    /* ── Sticker icon (recently accessed) ── */
+    .hrow__sticker {
+      width: 32px; height: 32px;
+      border-radius: var(--rounded-sm);
+      background: var(--color-primary-l3);
+      color: var(--color-primary);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .hrow__sticker .lexicon-icon { width: 16px; height: 16px; }
+
+    /* ── Legacy group: muted label ── */
+    .control-panel__group--legacy .control-panel__group-header {
+      color: var(--color-secondary);
+      opacity: .7;
+    }
+    .control-panel__group--legacy .control-panel__item {
+      opacity: .65;
+    }
+    .control-panel__group--legacy .control-panel__item:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body style="margin:0; display:grid; height:100vh; overflow:hidden;">
+
+<!-- First keyboard stop: reveals on Tab, opens the Accessibility Menu -->
+<button class="a11y-trigger" id="a11y-trigger" type="button" aria-haspopup="dialog" aria-controls="a11y-modal">
+  <svg class="lexicon-icon"><use href="#accessibility"></use></svg>
+  Open Accessibility Menu
+</button>
+
+<!-- ─── Control Panel (left column) ───────────────────────────────── -->
+<aside class="control-panel" id="control-panel" tabindex="-1" style="height:100vh;">
+
+  <div class="control-panel__header">
+
+    <!-- ── Name picker (sticker + title → opens global menu) ── -->
+    <div class="cp-name-picker">
+      <button class="cp-name-picker__btn"
+              id="cp-picker-btn"
+              type="button"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="cp-global-menu">
+        <span class="control-panel__sticker">
+          <svg class="lexicon-icon"><use href="#squares"></use></svg>
+        </span>
+        <span class="control-panel__title">Applications</span>
+        <svg class="lexicon-icon caret"><use href="#caret-bottom"></use></svg>
+      </button>
+
+      <!-- Global menu dropdown -->
+      <div class="dropdown cp-global-menu" id="cp-global-menu" role="menu" hidden>
+
+        <!-- Panel switcher -->
+        <button class="gm-item" role="menuitem" type="button">
+          <span class="gm-item__icon">
+            <svg class="lexicon-icon"><use href="#squares"></use></svg>
+          </span>
+          <span class="gm-item__label">Applications</span>
+        </button>
+        <button class="gm-item" role="menuitem" type="button">
+          <span class="gm-item__icon">
+            <svg class="lexicon-icon"><use href="#shopping-cart"></use></svg>
+          </span>
+          <span class="gm-item__label">Commerce</span>
+        </button>
+        <button class="gm-item" role="menuitem" type="button">
+          <span class="gm-item__icon">
+            <svg class="lexicon-icon"><use href="#web-content"></use></svg>
+          </span>
+          <span class="gm-item__label">CMS</span>
+        </button>
+        <button class="gm-item gm-item--control-panel" role="menuitem" type="button" onclick="window.location.href='Skins.html'">
+          <span class="gm-item__icon">
+            <svg class="lexicon-icon"><use href="#control-panel"></use></svg>
+          </span>
+          <span class="gm-item__label">Control Panel</span>
+        </button>
+
+        <div class="dropdown__divider" style="margin:var(--spacing-2) 0;"></div>
+
+        <!-- Sites -->
+        <p class="gm-section-title">Sites</p>
+
+        <button class="gm-site gm-site--active" role="menuitem" type="button">
+          <span class="gm-dot gm-dot--primary"></span>
+          Liferay DXP Site
+        </button>
+        <button class="gm-site" role="menuitem" type="button">
+          <span class="gm-dot gm-dot--warning"></span>
+          empty-site
+        </button>
+        <button class="gm-site" role="menuitem" type="button">
+          <span class="gm-dot gm-dot--secondary"></span>
+          Global
+        </button>
+
+      </div>
+    </div><!-- /cp-name-picker -->
+
+    <div class="control-panel__actions">
+      <!-- Close (keyboard-only, first tab stop) -->
+      <button class="btn btn--borderless btn--sm btn--icon control-panel__close"
+              id="cp-close" type="button" aria-label="Close">
+        <svg class="lexicon-icon"><use href="#times"></use></svg>
+      </button>
+
+      <!-- Dark / Light toggle -->
+      <span class="cp-tip">
+        <button class="btn btn--borderless btn--sm btn--icon"
+                id="cp-theme-toggle" type="button"
+                aria-label="Switch to dark mode" aria-pressed="false">
+          <svg class="lexicon-icon" id="cp-theme-icon"><use href="#moon"></use></svg>
+        </button>
+        <span class="tooltip tooltip--top cp-tip__bubble"
+              id="cp-theme-tip" role="tooltip">Switch to dark mode</span>
+      </span>
+
+      <!-- Sites -->
+      <span class="cp-tip">
+        <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Sites">
+          <svg class="lexicon-icon"><use href="#sites"></use></svg>
+        </button>
+        <span class="tooltip tooltip--top cp-tip__bubble" role="tooltip">Sites</span>
+      </span>
+    </div>
+
+  </div><!-- /control-panel__header -->
+
+  <div class="control-panel__search">
+    <div class="search">
+      <input class="input__field search__field" type="search" placeholder="Search" aria-label="Search applications">
+      <button class="search__clear" aria-label="Clear" hidden type="button">
+        <svg class="lexicon-icon"><use href="#times-circle-full"></use></svg>
+      </button>
+      <button class="search__submit" aria-label="Search" type="button">
+        <svg class="lexicon-icon"><use href="#search"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="control-panel__body">
+    <ul class="control-panel__groups">
+
+      <!-- ── Home ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__item is-active" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#home"></use></svg>
+          </span>
+          Home
+        </button>
+      </li>
+
+      <!-- ── Announcements & Alerts ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#announcement"></use></svg>
+          </span>
+          Announcements &amp; Alerts
+        </button>
+      </li>
+
+      <!-- ── Design Libraries ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event); window.location='design-libraries-list.html'">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#books-brush"></use></svg>
+          </span>
+          Design Libraries
+        </button>
+      </li>
+
+      <!-- ── SEO & AEO Studio ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#seo"></use></svg>
+          </span>
+          SEO &amp; AEO Studio
+        </button>
+      </li>
+
+      <!-- ── Workflow ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="true">
+          Workflow
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#process-builder"></use></svg>
+          </span>
+          Process Builder
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#analytics"></use></svg>
+          </span>
+          Metrics
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#submission"></use></svg>
+          </span>
+          Submissions
+        </button>
+      </li>
+
+      <!-- ── Site Search ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="true">
+          Site Search
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#blue-print"></use></svg>
+          </span>
+          Blueprints
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#synonyms"></use></svg>
+          </span>
+          Synonyms
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#search"></use></svg>
+          </span>
+          Results
+        </button>
+      </li>
+
+      <!-- ── Developer & Integration ── -->
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="true">
+          Developer &amp; Integration
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#puzzle"></use></svg>
+          </span>
+          Client Extensions
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#export"></use></svg>
+          </span>
+          Export Packages
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#import"></use></svg>
+          </span>
+          Import Packages
+        </button>
+      </li>
+
+      <!-- ── Legacy ── -->
+      <li class="control-panel__group control-panel__group--legacy">
+        <button class="control-panel__group-header" type="button" aria-expanded="true">
+          Legacy
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#books"></use></svg>
+          </span>
+          Asset Libraries
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#display-content"></use></svg>
+          </span>
+          Content Dashboard
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon">
+            <svg class="lexicon-icon"><use href="#publications"></use></svg>
+          </span>
+          Publications
+        </button>
+      </li>
+
+    </ul>
+  </div><!-- /control-panel__body -->
+
+</aside>
+
+<!-- ─── Right column ───────────────────────────────────────────────── -->
+<div style="display:flex; flex-direction:column; min-height:100vh; overflow:hidden;">
+
+  <!-- Control Menu -->
+  <div class="control-menu">
+    <div class="control-menu__left">
+      <div class="control-menu__btns">
+        <button class="control-menu__btn" id="cp-toggle" type="button"
+                aria-label="Toggle product menu" aria-expanded="true"
+                aria-controls="control-panel">
+          <svg class="lexicon-icon" id="cp-toggle-icon"><use href="#product-menu-open"></use></svg>
+        </button>
+      </div>
+      <span class="control-menu__title">Applications</span>
+    </div>
+    <div class="control-menu__right">
+      <button class="control-menu__btn" type="button" aria-label="Global navigation">
+        <svg class="lexicon-icon"><use href="#grid"></use></svg>
+      </button>
+      <div class="user-menu">
+        <button class="control-menu__avatar user-menu__trigger" id="user-menu-trigger" type="button"
+                aria-haspopup="menu" aria-expanded="false" aria-label="User menu">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=72&h=72&fit=crop&auto=format" alt="User avatar">
+        </button>
+        <ul class="dropdown user-menu__dropdown" role="menu" aria-labelledby="user-menu-trigger">
+          <li class="dropdown__group-title">Test Test</li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Profile</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Dashboard</button></li>
+          <li class="dropdown__divider" role="separator"></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">Notifications</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Submissions</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Workflow Tasks</button></li>
+          <li class="dropdown__divider" role="separator"></li>
+          <li><button class="dropdown__item" id="user-menu-a11y" role="menuitem" type="button">Accessibility Menu</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">Account Settings</button></li>
+          <li class="dropdown__divider" role="separator"></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">Sign Out</button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main style="flex:1; overflow-y:auto; background:var(--color-white);">
+    <div class="home-page">
+
+      <!-- ════════════════════════════════════════
+           QUICK ACTIONS (full-width bar)
+           ════════════════════════════════════════ -->
+      <div class="quick-actions-bar">
+        <p class="quick-actions-bar__label">Quick Actions</p>
+        <ul class="quick-actions-list">
+          <li>
+            <button class="quick-action-btn" type="button">
+              <svg class="lexicon-icon"><use href="#announcement"></use></svg>
+              Create Announcement
+            </button>
+          </li>
+          <li>
+            <button class="quick-action-btn" type="button">
+              <svg class="lexicon-icon"><use href="#process-builder"></use></svg>
+              Open Process Builder
+            </button>
+          </li>
+          <li>
+            <button class="quick-action-btn" type="button">
+              <svg class="lexicon-icon"><use href="#blue-print"></use></svg>
+              Open Blueprints
+            </button>
+          </li>
+          <li>
+            <button class="quick-action-btn" type="button">
+              <svg class="lexicon-icon"><use href="#submission"></use></svg>
+              View Submissions
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ════════════════════════════════════════
+           TWO-COLUMN LAYOUT
+           ════════════════════════════════════════ -->
+      <div class="home-cols">
+
+        <!-- LEFT COLUMN -->
+        <div class="home-col">
+
+          <!-- ── Attention Required ── -->
+          <div class="hcard" aria-labelledby="attention-heading">
+            <div class="hcard__header">
+              <h2 class="hcard__title" id="attention-heading">Attention Required</h2>
+            </div>
+        </header>
+
+            <!-- Attention rows -->
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--warning">
+                <svg class="lexicon-icon"><use href="#workflow"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Pending workflow submissions</span>
+                <span class="hrow__meta">3 submissions waiting for approval</span>
+              </div>
+              <div class="hrow__actions">
+                <span class="hrow__badge hrow__badge--warning">3</span>
+                <a class="btn btn--link btn--sm" href="#">Review</a>
+                <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                  <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--info">
+                <svg class="lexicon-icon"><use href="#announcement"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Active announcements &amp; unread alerts</span>
+                <span class="hrow__meta">2 active announcements · 5 unread alerts</span>
+              </div>
+              <div class="hrow__actions">
+                <span class="hrow__badge hrow__badge--info">7</span>
+                <a class="btn btn--link btn--sm" href="#">View</a>
+                <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                  <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--warning">
+                <svg class="lexicon-icon"><use href="#publications"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Publications awaiting review</span>
+                <span class="hrow__meta">1 has conflicts · 2 awaiting review</span>
+              </div>
+              <div class="hrow__actions">
+                <span class="hrow__badge hrow__badge--warning">3</span>
+                <a class="btn btn--link btn--sm" href="#">Review</a>
+                <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                  <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--danger">
+                <svg class="lexicon-icon"><use href="#import-export"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Failed import/export packages</span>
+                <span class="hrow__meta">1 import job failed · check logs</span>
+              </div>
+              <div class="hrow__actions">
+                <span class="hrow__badge hrow__badge--danger">1</span>
+                <a class="btn btn--link btn--sm" href="#">View details</a>
+                <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                  <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+                </button>
+              </div>
+            </div>
+
+          </div><!-- /hcard Attention -->
+
+          <!-- ── Recently Accessed ── -->
+          <div class="hcard" aria-labelledby="recent-heading">
+            <div class="hcard__header">
+              <h2 class="hcard__title" id="recent-heading">Recently Accessed</h2>
+              <a class="btn btn--link btn--sm" href="#">View All</a>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__sticker">
+                <svg class="lexicon-icon"><use href="#books-brush"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <a class="hrow__title" href="#">Design Libraries</a>
+                <span class="hrow__meta">Today at 10:42</span>
+              </div>
+              <span class="label label--sm label--secondary">Design Libraries</span>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__sticker">
+                <svg class="lexicon-icon"><use href="#blue-print"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <a class="hrow__title" href="#">Main Search Blueprint</a>
+                <span class="hrow__meta">Today at 09:15</span>
+              </div>
+              <span class="label label--sm label--secondary">Blueprints</span>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__sticker">
+                <svg class="lexicon-icon"><use href="#puzzle"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <a class="hrow__title" href="#">Analytics Cloud Widget</a>
+                <span class="hrow__meta">Yesterday at 16:30</span>
+              </div>
+              <span class="label label--sm label--secondary">Client Extensions</span>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__sticker">
+                <svg class="lexicon-icon"><use href="#seo"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <a class="hrow__title" href="#">SEO &amp; AEO Studio</a>
+                <span class="hrow__meta">Yesterday at 14:02</span>
+              </div>
+              <span class="label label--sm label--secondary">SEO &amp; AEO Studio</span>
+            </div>
+
+            <div class="hrow">
+              <span class="hrow__sticker">
+                <svg class="lexicon-icon"><use href="#synonyms"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <a class="hrow__title" href="#">Synonyms</a>
+                <span class="hrow__meta">Mon, 7 Jun at 11:55</span>
+              </div>
+              <span class="label label--sm label--secondary">Site Search</span>
+            </div>
+
+          </div><!-- /hcard Recently Accessed -->
+
+        </div><!-- /home-col left -->
+
+        <!-- RIGHT COLUMN — placeholder for future widgets -->
+        <div class="home-col">
+
+          <!-- Workflow summary mini-card -->
+          <div class="hcard">
+            <div class="hcard__header">
+              <h2 class="hcard__title">Workflow</h2>
+              <a class="btn btn--link btn--sm" href="#">View All</a>
+            </div>
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--neutral">
+                <svg class="lexicon-icon"><use href="#process-builder"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Homepage Summer</span>
+                <span class="hrow__meta">Sent by Arnold Daves · 1 min ago</span>
+              </div>
+              <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+              </button>
+            </div>
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--neutral">
+                <svg class="lexicon-icon"><use href="#process-builder"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Contacts</span>
+                <span class="hrow__meta">Sent by Arnold Daves · 2 h ago</span>
+              </div>
+              <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+              </button>
+            </div>
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--neutral">
+                <svg class="lexicon-icon"><use href="#process-builder"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Terms &amp; Conditions</span>
+                <span class="hrow__meta">Sent by Mery Sans · 2 h ago</span>
+              </div>
+              <button class="btn btn--borderless btn--sm btn--icon" aria-label="More">
+                <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search health mini-card -->
+          <div class="hcard">
+            <div class="hcard__header">
+              <h2 class="hcard__title">Site Search</h2>
+              <a class="btn btn--link btn--sm" href="#">View Blueprints</a>
+            </div>
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--neutral">
+                <svg class="lexicon-icon"><use href="#blue-print"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Main Search Blueprint</span>
+                <span class="hrow__meta">Active · Modified 3 days ago</span>
+              </div>
+              <span class="label label--sm label--success">Active</span>
+            </div>
+            <div class="hrow">
+              <span class="hrow__icon hrow__icon--neutral">
+                <svg class="lexicon-icon"><use href="#synonyms"></use></svg>
+              </span>
+              <div class="hrow__body">
+                <span class="hrow__title">Synonyms</span>
+                <span class="hrow__meta">142 synonym sets</span>
+              </div>
+              <a class="btn btn--link btn--sm" href="#">Edit</a>
+            </div>
+          </div>
+
+        </div><!-- /home-col right -->
+
+      </div><!-- /home-cols -->
+
+    </div><!-- /home-page -->
+  </main>
+
+</div>
+
+<!-- ─── Accessibility Menu modal ─────────────────────────────────── -->
+<div class="modal-overlay" id="a11y-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="a11y-title">
+    <header class="modal__header">
+      <h2 id="a11y-title" class="modal__title">
+        <svg class="lexicon-icon"><use href="#accessibility"></use></svg>
+        Accessibility Menu
+      </h2>
+      <button class="btn btn--borderless btn--sm btn--icon modal__close" id="a11y-close" type="button" aria-label="Close">
+        <svg class="lexicon-icon"><use href="#times"></use></svg>
+      </button>
+    </header>
+    <div class="modal__body">
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" data-a11y="underline">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">Underlined Links</span>
+        </label>
+        <p class="a11y-option__desc">Force underline effect for all links.</p>
+      </div>
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" data-a11y="spacing">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">Increased Text Spacing</span>
+        </label>
+        <p class="a11y-option__desc">Increase horizontal spacing between text characters.</p>
+      </div>
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" data-a11y="expand">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">Expanded Text</span>
+        </label>
+        <p class="a11y-option__desc">Expand all truncated text.</p>
+      </div>
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" data-a11y="reduce-motion">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">Reduced Motion</span>
+        </label>
+        <p class="a11y-option__desc">Stop all motion and animations.</p>
+      </div>
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" data-a11y="focus-anim">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">Focus Ring Animation</span>
+        </label>
+        <p class="a11y-option__desc">Add an expanding animation when focus moves to a new element.</p>
+      </div>
+
+      <div class="a11y-option">
+        <label class="toggle">
+          <input type="checkbox" class="toggle__input" id="a11y-hc">
+          <span class="toggle__track"><span class="toggle__dot"></span></span>
+          <span class="toggle__label">High Contrast</span>
+        </label>
+        <p class="a11y-option__desc">Improves UI contrast across the entire interface.</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ─── Scripts ───────────────────────────────────────────────────── -->
+
+<!-- Collapsible groups -->
+<script>
+  (function () {
+    document.querySelectorAll('.control-panel__group-header').forEach(function (btn) {
+      var chevron = btn.querySelector('svg.lexicon-icon:last-child');
+      if (chevron) chevron.style.transition = 'transform 150ms ease';
+      var group = btn.parentElement;
+      var items = group ? Array.from(group.querySelectorAll('.control-panel__item')) : [];
+      if (btn.getAttribute('aria-expanded') === 'false') {
+        items.forEach(function (el) { el.style.display = 'none'; });
+        if (chevron) chevron.style.transform = 'rotate(-90deg)';
+      }
+      btn.addEventListener('click', function () {
+        var next = btn.getAttribute('aria-expanded') === 'false';
+        btn.setAttribute('aria-expanded', String(next));
+        items.forEach(function (el) { el.style.display = next ? '' : 'none'; });
+        if (chevron) chevron.style.transform = next ? '' : 'rotate(-90deg)';
+      });
+    });
+  })();
+</script>
+
+<!-- Panel open/close -->
+<script>
+  (function () {
+    var toggle = document.getElementById('cp-toggle');
+    var toggleIcon = document.getElementById('cp-toggle-icon');
+    var close = document.getElementById('cp-close');
+    var panel = document.getElementById('control-panel');
+    function setOpen(open) {
+      document.body.classList.toggle('cp-collapsed', !open);
+      if (toggle) toggle.setAttribute('aria-expanded', String(open));
+      if (toggleIcon) {
+        var use = toggleIcon.querySelector('use');
+        if (use) use.setAttribute('href', open ? '#product-menu-open' : '#product-menu-closed');
+      }
+    }
+    if (toggle) toggle.addEventListener('click', function (e) {
+      var willOpen = document.body.classList.contains('cp-collapsed');
+      setOpen(willOpen);
+      if (willOpen && e.detail === 0 && panel) panel.focus();
+    });
+    if (close) close.addEventListener('click', function (e) {
+      setOpen(false);
+      if (e.detail === 0 && toggle) toggle.focus();
+    });
+  })();
+</script>
+
+<!-- Dark / Light switch -->
+<script>
+  (function () {
+    var SKINS = ['light', 'light-hc', 'dark', 'dark-hc'];
+    var btn = document.getElementById('cp-theme-toggle');
+    var icon = document.getElementById('cp-theme-icon');
+    var tip = document.getElementById('cp-theme-tip');
+    if (!btn) return;
+    function current() { try { return localStorage.getItem('vanilla-skin') || 'light'; } catch (e) { return 'light'; } }
+    function render() {
+      var isDark = current().indexOf('dark') === 0;
+      var use = icon.querySelector('use');
+      if (use) use.setAttribute('href', isDark ? '#sun' : '#moon');
+      var label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('aria-pressed', String(isDark));
+      if (tip) tip.textContent = label;
+    }
+    btn.addEventListener('click', function () {
+      var next = current().indexOf('dark') === 0 ? 'light' : 'dark';
+      var r = document.documentElement;
+      SKINS.forEach(function (c) { r.classList.remove(c); });
+      r.classList.add(next);
+      try { localStorage.setItem('vanilla-skin', next); } catch (e) {}
+      render();
+    });
+    render();
+  })();
+</script>
+
+<!-- Active item -->
+<script>
+  function setActive(e) {
+    document.querySelectorAll('.control-panel__item.is-active')
+      .forEach(function (el) { el.classList.remove('is-active'); });
+    e.currentTarget.classList.add('is-active');
+  }
+</script>
+
+<!-- User menu open/close -->
+<script>
+  (function () {
+    var trigger = document.getElementById('user-menu-trigger');
+    var menu = trigger ? trigger.closest('.user-menu') : null;
+    if (!trigger || !menu) return;
+
+    function open() { menu.classList.add('is-open'); trigger.setAttribute('aria-expanded', 'true'); }
+    function close() { menu.classList.remove('is-open'); trigger.setAttribute('aria-expanded', 'false'); }
+
+    trigger.addEventListener('click', function () { menu.classList.contains('is-open') ? close() : open(); });
+    document.addEventListener('click', function (e) { if (!menu.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  })();
+</script>
+
+<!-- Accessibility menu -->
+<script>
+  (function () {
+    var SKINS = ['light', 'light-hc', 'dark', 'dark-hc'];
+    var root = document.documentElement;
+    var modal = document.getElementById('a11y-modal');
+    var closeBtn = document.getElementById('a11y-close');
+    var trigger = document.getElementById('a11y-trigger');
+    var userA11y = document.getElementById('user-menu-a11y');
+    var lastFocus = null;
+
+    function getSkin() { try { return localStorage.getItem('vanilla-skin') || 'light'; } catch (e) { return 'light'; } }
+    function setSkin(s) { SKINS.forEach(function (c) { root.classList.remove(c); }); root.classList.add(s); try { localStorage.setItem('vanilla-skin', s); } catch (e) {} }
+    function baseMode(s) { return s.indexOf('dark') === 0 ? 'dark' : 'light'; }
+    function isHC(s) { return s.indexOf('-hc') > -1; }
+
+    function openModal() {
+      lastFocus = document.activeElement;
+      modal.hidden = false;
+      var first = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (first) first.focus();
+    }
+    function closeModal() { modal.hidden = true; if (lastFocus) lastFocus.focus(); }
+
+    if (trigger) trigger.addEventListener('click', openModal);
+    if (userA11y) userA11y.addEventListener('click', function () { document.getElementById('user-menu-trigger') && document.getElementById('user-menu-trigger').closest('.user-menu').classList.remove('is-open'); openModal(); });
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+    modal && modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+
+    // Feature toggles
+    function readA11y() { try { return JSON.parse(localStorage.getItem('vanilla-a11y') || '{}'); } catch (e) { return {}; } }
+    function writeA11y(o) { try { localStorage.setItem('vanilla-a11y', JSON.stringify(o)); } catch (e) {} }
+    var store = readA11y();
+    document.querySelectorAll('.toggle__input[data-a11y]').forEach(function (cb) {
+      var key = cb.getAttribute('data-a11y');
+      cb.checked = !!store[key];
+      root.classList.toggle('a11y-' + key, !!store[key]);
+      cb.addEventListener('change', function () { store[key] = cb.checked; writeA11y(store); root.classList.toggle('a11y-' + key, cb.checked); });
+    });
+
+    // High Contrast toggle
+    var hcCb = document.getElementById('a11y-hc');
+    function syncHc() { if (hcCb) hcCb.checked = isHC(getSkin()); }
+    if (hcCb) hcCb.addEventListener('change', function () { setSkin(baseMode(getSkin()) + (hcCb.checked ? '-hc' : '')); });
+    syncHc();
+  })();
+</script>
+
+<!-- Global menu picker -->
+<script>
+  (function () {
+    var btn  = document.getElementById('cp-picker-btn');
+    var menu = document.getElementById('cp-global-menu');
+
+    function open() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('click', onOutside, true);
+      document.addEventListener('keydown', onEsc);
+    }
+
+    function close() {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('click', onOutside, true);
+      document.removeEventListener('keydown', onEsc);
+    }
+
+    function onOutside(e) {
+      if (!btn.contains(e.target) && !menu.contains(e.target)) close();
+    }
+
+    function onEsc(e) {
+      if (e.key === 'Escape') { close(); btn.focus(); }
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      menu.hidden ? open() : close();
+    });
+  })();
+</script>
+
+</body>
+</html>

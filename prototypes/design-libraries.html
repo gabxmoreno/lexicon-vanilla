@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acme Global Brand – Design Libraries</title>
+
+  <script>(function(){
+    var S=['light','light-hc','dark','dark-hc'];
+    var A=['underline','spacing','expand','reduce-motion','focus-anim'];
+    function apply(){try{
+      var r=document.documentElement;
+      var s=localStorage.getItem('vanilla-skin')||'light';
+      S.forEach(function(c){r.classList.remove(c);});
+      r.classList.add(S.indexOf(s)>-1?s:'light');
+      if(localStorage.getItem('vanilla-cms-style')==='1'){
+        r.style.setProperty('--rounded-sm','4px');
+        r.style.setProperty('--rounded-md','8px');
+        r.style.setProperty('--rounded-lg','16px');
+      }else{
+        r.style.removeProperty('--rounded-sm');
+        r.style.removeProperty('--rounded-md');
+        r.style.removeProperty('--rounded-lg');
+      }
+      var a={}; try{a=JSON.parse(localStorage.getItem('vanilla-a11y')||'{}');}catch(_){}
+      A.forEach(function(k){r.classList.toggle('a11y-'+k, !!a[k]);});
+    }catch(e){}}
+    apply();
+    window.addEventListener('pageshow',apply);
+  })()</script>
+
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../tokens-high-contrast.css">
+  <link rel="stylesheet" href="../tokens-dark.css">
+  <link rel="stylesheet" href="../components.css">
+  <script src="../icons.js"></script>
+
+  <style>
+    html, body { height: 100%; }
+
+    body { grid-template-columns: 320px 1fr; transition: grid-template-columns 200ms ease; }
+    body.cp-collapsed { grid-template-columns: 0 1fr; }
+    .control-panel { transition: width 200ms ease; }
+    body.cp-collapsed .control-panel { width: 0; overflow: hidden; border-right-width: 0; }
+
+    .control-panel__actions { align-items:center; display:flex; flex-shrink:0; gap:var(--spacing-2); margin-left:auto; }
+    .control-panel__close { order:1; }
+    .control-panel__close:not(:focus-visible) { position:absolute; opacity:0; pointer-events:none; }
+    .control-panel:focus { outline:none; }
+
+    .cp-tip { position:relative; display:inline-flex; }
+    .cp-tip__bubble { position:absolute; top:calc(100% + var(--spacing-2)); left:50%; transform:translateX(-50%); white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 120ms ease; z-index:20; }
+    .cp-tip:hover .cp-tip__bubble, .cp-tip:focus-within .cp-tip__bubble { opacity:1; }
+
+    .a11y-trigger { position:fixed; top:0; left:0; z-index:1100; display:inline-flex; align-items:center; gap:var(--spacing-3); background:var(--color-dark-d2); color:var(--color-white); border:0; border-radius:0 0 var(--rounded-md) 0; padding:var(--spacing-4) var(--spacing-6); font-family:var(--font-family-base); font-size:var(--font-size-base); font-weight:var(--font-weight-semi); cursor:pointer; opacity:0; pointer-events:none; transform:translateY(calc(-1 * (var(--spacing-9) + var(--spacing-8)))); transition:transform 150ms ease, opacity 150ms ease; }
+    .a11y-trigger:focus-visible { opacity:1; pointer-events:auto; transform:none; box-shadow:var(--focus-ring); }
+
+    .modal-overlay[hidden] { display:none; }
+    .a11y-option { padding:var(--spacing-5) 0; }
+    .a11y-option + .a11y-option { border-top:1px solid var(--color-secondary-l3); }
+    .a11y-option .toggle__label { font-weight:var(--font-weight-bold); }
+    .a11y-option__desc { margin:var(--spacing-3) 0 0; color:var(--color-dark); opacity:0.65; }
+
+    html.a11y-underline a { text-decoration:underline; }
+    html.a11y-spacing body { letter-spacing:0.08em; word-spacing:0.16em; line-height:1.7; }
+    html.a11y-reduce-motion *, html.a11y-reduce-motion *::before, html.a11y-reduce-motion *::after { transition-duration:0.01ms !important; animation-duration:0.01ms !important; }
+
+    .user-menu { position:relative; }
+    .user-menu__trigger { border:0; padding:0; background:transparent; cursor:pointer; }
+    .user-menu__trigger:focus-visible { outline:none; box-shadow:var(--focus-ring); }
+    .user-menu__dropdown { position:absolute; top:calc(100% + var(--spacing-3)); right:0; z-index:60; max-height:calc(100vh - var(--spacing-9) - var(--spacing-7)); overflow-y:auto; }
+    .user-menu:not(.is-open) .user-menu__dropdown { display:none; }
+
+    .cp-name-picker { position:relative; flex:1; min-width:0; }
+    .cp-name-picker__btn { display:flex; align-items:center; gap:var(--spacing-2); background:none; border:none; border-radius:var(--rounded-sm); cursor:pointer; padding:var(--spacing-1) var(--spacing-2); max-width:100%; font-family:inherit; color:var(--color-dark); transition:background 120ms ease; }
+    .cp-name-picker__btn:hover { background:rgba(0,0,0,.04); }
+    .cp-name-picker__btn:focus-visible { outline:2px solid var(--color-primary); outline-offset:1px; }
+    .cp-name-picker__btn .control-panel__title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cp-name-picker__btn .lexicon-icon.caret { flex-shrink:0; color:var(--color-secondary); width:10px; height:10px; transition:transform 150ms ease; }
+    .cp-name-picker__btn[aria-expanded="true"] .lexicon-icon.caret { transform:rotate(180deg); }
+
+    .cp-global-menu { position:absolute; top:calc(100% + var(--spacing-1)); left:0; width:220px; z-index:500; padding:var(--spacing-2) 0; }
+    .cp-global-menu[hidden] { display:none; }
+    .cp-global-menu .gm-item { display:flex; align-items:center; gap:var(--spacing-4); padding:var(--spacing-3) var(--spacing-5); cursor:pointer; color:var(--color-dark); font-size:var(--font-size-base); font-weight:var(--font-weight-semi); background:none; border:none; width:100%; text-align:left; font-family:inherit; transition:background 120ms; }
+    .cp-global-menu .gm-item:hover { background:var(--color-light); }
+    .cp-global-menu .gm-item__icon { width:32px; height:32px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--color-primary); }
+    .cp-global-menu .gm-item__icon .lexicon-icon { width:24px; height:24px; }
+    .cp-global-menu .gm-item--control-panel .gm-item__icon { color:var(--color-secondary); }
+    .cp-global-menu .gm-section-title { padding:var(--spacing-4) var(--spacing-5) var(--spacing-2); font-size:11px; font-weight:var(--font-weight-bold); text-transform:uppercase; letter-spacing:.06em; color:var(--color-secondary); }
+    .cp-global-menu .gm-site { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-2) var(--spacing-5); cursor:pointer; color:var(--color-dark); font-size:var(--font-size-base); background:none; border:none; width:100%; text-align:left; font-family:inherit; transition:background 120ms; }
+    .cp-global-menu .gm-site:hover { background:var(--color-light); }
+    .cp-global-menu .gm-site--active { color:var(--color-primary); font-weight:var(--font-weight-semi); background:var(--color-primary-l3); }
+    .gm-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .gm-dot--primary   { background:var(--color-primary); }
+    .gm-dot--warning   { background:var(--color-warning); }
+    .gm-dot--secondary { background:var(--color-secondary); }
+
+    /* ════════════════════════════════════════
+       LIBRARY HEADER + TABS
+       ════════════════════════════════════════ */
+    .dl-header {
+      background: var(--color-white);
+      border-bottom: 1px solid var(--color-secondary-l3);
+      flex-shrink: 0;
+    }
+    .dl-header__top {
+      display: flex; align-items: center;
+      padding: var(--spacing-3) var(--spacing-5) 0;
+      gap: var(--spacing-4);
+    }
+    .dl-header__actions { display: flex; align-items: center; gap: var(--spacing-3); flex-shrink: 0; margin-left: auto; padding-bottom: var(--spacing-3); }
+
+    /* Breadcrumb */
+    .dl-breadcrumb { display: flex; align-items: center; gap: var(--spacing-1); flex: 1; min-width: 0; padding-bottom: var(--spacing-3); position: relative; }
+    .dl-breadcrumb__link {
+      background: none; border: none; padding: 0; cursor: pointer;
+      color: var(--color-secondary); font-family: inherit; font-size: var(--font-size-base);
+      transition: color 120ms ease; white-space: nowrap;
+    }
+    .dl-breadcrumb__link:hover { color: var(--color-primary); text-decoration: underline; }
+    .dl-breadcrumb__sep { width: 12px; height: 12px; color: var(--color-secondary-l1); flex-shrink: 0; }
+    .dl-breadcrumb__current {
+      font-size: var(--font-size-base); font-weight: var(--font-weight-bold);
+      color: var(--color-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dl-breadcrumb__menu { flex-shrink: 0; }
+    .dl-breadcrumb__dropdown {
+      position: absolute; top: calc(100% + 2px); left: 0; z-index: 200; min-width: 180px;
+    }
+    .dl-breadcrumb:not(.is-open) .dl-breadcrumb__dropdown { display: none; }
+    .dl-breadcrumb.is-open .dl-breadcrumb__dropdown { display: block; }
+
+    /* Tabs */
+    .dl-tabs {
+      display: flex; align-items: flex-end;
+      padding: 0 var(--spacing-7);
+      gap: var(--spacing-1);
+    }
+    .dl-tab {
+      padding: var(--spacing-3) var(--spacing-4) calc(var(--spacing-3) - 2px);
+      font-size: var(--font-size-base); font-weight: var(--font-weight-semi);
+      color: var(--color-secondary);
+      background: none; border: none; border-bottom: 2px solid transparent;
+      cursor: pointer; font-family: inherit;
+      white-space: nowrap; margin-bottom: -1px;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+    .dl-tab:hover:not(.is-active) { color: var(--color-dark); }
+    .dl-tab.is-active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    /* ════════════════════════════════════════
+       CONTENT
+       ════════════════════════════════════════ */
+    .dl-content { flex: 1; overflow-y: auto; background: var(--color-white); }
+    .dl-view { display: none; }
+    .dl-view.is-active { display: block; }
+
+    /* ── Overview ── */
+    .ov-page { padding: var(--spacing-6) var(--spacing-7) var(--spacing-10); display: flex; flex-direction: column; gap: var(--spacing-7); }
+
+    /* Filters bar */
+    .ov-filters { display:flex; gap:var(--spacing-3); }
+
+    /* Section title */
+    .ov-section-title { display:flex; align-items:center; gap:var(--spacing-2); font-size:11px; font-weight:var(--font-weight-bold); color:var(--color-secondary); text-transform:uppercase; letter-spacing:.06em; margin:0 0 var(--spacing-4); }
+    .ov-section-title .lexicon-icon { width:14px; height:14px; }
+
+    /* Stat cards (4-col) */
+    .ov-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:var(--spacing-4); }
+    .ov-stat { background:var(--color-white); border:1px solid var(--color-secondary-l3); border-radius:var(--rounded-md); padding:var(--spacing-5); }
+    .ov-stat__header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:var(--spacing-3); }
+    .ov-stat__name { font-size:var(--font-size-base); font-weight:var(--font-weight-bold); color:var(--color-dark); }
+    .ov-stat__icon { width:28px; height:28px; border-radius:var(--rounded-sm); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ov-stat__icon .lexicon-icon { width:14px; height:14px; }
+    .ov-stat__icon--warning { background:var(--color-warning-l2); color:var(--color-warning-d1); }
+    .ov-stat__icon--danger  { background:var(--color-danger-l2); color:var(--color-danger-d1); }
+    .ov-stat__icon--success { background:var(--color-success-l2); color:var(--color-success-d1); }
+    .ov-stat__icon--secondary { background:var(--color-light); color:var(--color-secondary); }
+    .ov-stat__desc { font-size:var(--font-size-sm); color:var(--color-secondary); margin-bottom:var(--spacing-4); line-height:1.4; }
+    .ov-stat__value { font-size:32px; font-weight:var(--font-weight-bold); color:var(--color-dark); line-height:1; margin-bottom:var(--spacing-2); }
+    .ov-stat--warning .ov-stat__value { color:var(--color-warning-d1); }
+    .ov-stat--danger  .ov-stat__value { color:var(--color-danger); }
+    .ov-stat__sub { font-size:11px; color:var(--color-secondary); }
+    .ov-stat__sub a { color:var(--color-primary); text-decoration:none; cursor:pointer; }
+    .ov-stat__trend { font-size:11px; color:var(--color-secondary); display:flex; align-items:center; gap:var(--spacing-1); }
+    .ov-stat__trend--up   { color:var(--color-danger); }
+    .ov-stat__trend--down { color:var(--color-success); }
+
+    /* Two-column list cards */
+    .ov-two-col { display:grid; grid-template-columns:1fr 1fr; gap:var(--spacing-5); align-items:start; }
+    .ov-list-card { border:1px solid var(--color-secondary-l3); border-radius:var(--rounded-md); overflow:hidden; }
+    .ov-list-card__header { padding:var(--spacing-4) var(--spacing-5); }
+
+    /* Site stickers */
+    .site-sticker { flex-shrink:0; font-weight:var(--font-weight-bold); }
+
+    /* Zebra rows — first item gets light bg (header is child 1, items start at child 2 = even) */
+    .ov-list-card > .ov-list-item:nth-child(even) { background: var(--color-light-l1); }
+    .ov-list-card > .ov-list-item:nth-child(even):hover { background: var(--color-light); }
+
+    /* Labels — sentence case, no uppercase */
+    .label--sm { text-transform: none; letter-spacing: 0; font-size: var(--font-size-sm); }
+
+    /* Bold label colours — light bg + dark text (overrides the heavy fill in components.css) */
+    .label.label--bold { border: none; }
+    .label.label--bold.label--secondary { background: var(--color-secondary-l3);     color: var(--color-dark); }
+    .label.label--bold.label--primary   { background: var(--color-primary-l3);       color: var(--color-primary-d1); }
+    .label.label--bold.label--info      { background: var(--color-chart-cyan-l5);    color: var(--color-chart-cyan-d2); }
+    .label.label--bold.label--success   { background: var(--color-chart-green-l5);   color: var(--color-chart-green-d2); }
+    .label.label--bold.label--warning   { background: var(--color-chart-orange-l5);  color: var(--color-chart-orange-d2); }
+    .label.label--bold.label--danger    { background: var(--color-danger-l2);        color: var(--color-danger-d2); }
+    .ov-list-card__title { font-size:var(--font-size-base); font-weight:var(--font-weight-bold); color:var(--color-dark); margin:0; display:flex; align-items:center; justify-content:space-between; }
+    .ov-list-card__desc { font-size:var(--font-size-sm); color:var(--color-secondary); margin:var(--spacing-1) 0 0; }
+
+    .ov-list-item { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-3) var(--spacing-5); border-bottom:1px solid var(--color-light-d1); transition:background 100ms; }
+    .ov-list-item:last-child { border-bottom:none; }
+    .ov-list-item:hover { background:var(--color-light-l1); }
+    .ov-list-item__icon { width:28px; height:28px; border-radius:var(--rounded-sm); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ov-list-item__icon .lexicon-icon { width:14px; height:14px; }
+    .ov-list-item__icon--primary   { background:var(--color-primary-l3); color:var(--color-primary); }
+    .ov-list-item__icon--warning   { background:var(--color-warning-l2); color:var(--color-warning-d1); }
+    .ov-list-item__icon--secondary { background:var(--color-light); color:var(--color-secondary); }
+    .ov-list-item__body { flex:1; min-width:0; }
+    .ov-list-item__name { font-size:var(--font-size-base); color:var(--color-primary); font-weight:var(--font-weight-semi); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:none; border:none; padding:0; font-family:inherit; text-align:left; }
+    .ov-list-item__name:hover { text-decoration:underline; }
+    .ov-list-item__meta { font-size:var(--font-size-sm); color:var(--color-secondary); margin-top:2px; display:flex; align-items:center; gap:var(--spacing-2); flex-wrap:wrap; }
+    .ov-list-item__actions { flex-shrink:0; }
+
+    /* ── Assets / Sites ── */
+    .assets-view { background:var(--color-white); min-height:100%; }
+    .assets-view__header { padding:var(--spacing-5) var(--spacing-7); border-bottom:1px solid var(--color-secondary-l3); display:flex; align-items:center; gap:var(--spacing-4); }
+    .assets-view__title { flex:1; font-size:var(--font-size-md); font-weight:var(--font-weight-bold); color:var(--color-dark); margin:0; }
+
+    .dl-type-filter { display:flex; gap:0; padding:0 var(--spacing-7); background:var(--color-white); border-bottom:1px solid var(--color-secondary-l3); flex-wrap:nowrap; overflow-x:auto; }
+    .dl-type-btn { padding:var(--spacing-4) var(--spacing-4); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); color:var(--color-secondary); background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; font-family:inherit; transition:color 100ms, border-color 100ms; white-space:nowrap; display:flex; align-items:center; gap:var(--spacing-2); margin-bottom:-1px; }
+    .dl-type-btn:hover { color:var(--color-dark); }
+    .dl-type-btn.is-active { color:var(--color-dark); border-bottom-color:var(--color-dark); font-weight:var(--font-weight-semi); }
+    .dl-type-btn__dot { width:6px; height:6px; border-radius:50%; background:var(--color-warning); }
+
+    .dl-table-wrap { overflow-x:auto; }
+    .usage-cell { display:flex; flex-direction:column; gap:1px; }
+
+    .members-row { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-4) var(--spacing-5); border-bottom:1px solid var(--color-light-d1); }
+    .members-row:last-child { border-bottom:none; }
+    .members-row .sticker { width:32px; height:32px; font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); }
+    .members-row__name { flex:1; font-size:var(--font-size-base); color:var(--color-dark); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .members-row__role { flex-shrink:0; }
+    .members-row__role .btn { font-size:var(--font-size-sm); color:var(--color-secondary); white-space:nowrap; }
+    .usage-cell__main { font-size:var(--font-size-sm); color:var(--color-dark); }
+    .usage-cell__sub  { font-size:11px; color:var(--color-secondary); }
+    .usage-cell__link { font-size:11px; color:var(--color-primary); background:none; border:none; padding:0; cursor:pointer; font-family:inherit; text-decoration:underline; }
+
+    /* ── Side panel overlays ── */
+    .sp-overlay { position:fixed; inset:0; z-index:400; display:none; }
+    .sp-overlay.is-open { display:block; }
+    .sp-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.1); }
+
+    .dl-side-panel { position:absolute; top:0; right:0; width:480px; height:100%; background:var(--color-white); border-left:1px solid var(--color-secondary-l3); display:flex; flex-direction:column; box-shadow:-4px 0 20px rgba(0,0,0,.1); }
+    .sp-header { padding:var(--spacing-5) var(--spacing-6); border-bottom:1px solid var(--color-secondary-l3); display:flex; align-items:flex-start; gap:var(--spacing-4); }
+    .sp-header__icon { width:40px; height:40px; border-radius:var(--rounded-md); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sp-header__icon--warning { background:var(--color-warning-l2); color:var(--color-warning-d1); }
+    .sp-header__icon--primary  { background:var(--color-primary-l3); color:var(--color-primary); }
+    .sp-header__icon .lexicon-icon { width:20px; height:20px; }
+    .sp-header__group { flex:1; }
+    .sp-header__title { font-size:var(--font-size-md); font-weight:var(--font-weight-bold); color:var(--color-dark); margin:0; }
+    .sp-header__sub { font-size:var(--font-size-sm); color:var(--color-secondary); margin:var(--spacing-1) 0 0; }
+    .sp-body { flex:1; overflow-y:auto; padding:var(--spacing-5) var(--spacing-6); display:flex; flex-direction:column; gap:var(--spacing-6); }
+    .sp-footer { padding:var(--spacing-5) var(--spacing-6); border-top:1px solid var(--color-secondary-l3); display:flex; gap:var(--spacing-3); justify-content:flex-end; }
+    .sp-section-title { font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); color:var(--color-dark); text-transform:uppercase; letter-spacing:.04em; margin:0 0 var(--spacing-3); }
+
+    .impact-summary { display:grid; grid-template-columns:1fr 1fr; gap:var(--spacing-4); }
+    .impact-summary__card { background:var(--color-light-l1); border:1px solid var(--color-secondary-l3); border-radius:var(--rounded-md); padding:var(--spacing-4) var(--spacing-5); text-align:center; }
+    .impact-summary__value { font-size:32px; font-weight:var(--font-weight-bold); color:var(--color-dark); line-height:1; }
+    .impact-summary__label { font-size:var(--font-size-sm); color:var(--color-secondary); margin-top:var(--spacing-2); }
+
+    .sp-card { border:1px solid var(--color-secondary-l3); border-radius:var(--rounded-md); overflow:hidden; }
+    .sp-row { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-4) var(--spacing-5); border-bottom:1px solid var(--color-light-d1); }
+    .sp-row:last-child { border-bottom:none; }
+    .sp-row__icon { width:28px; height:28px; border-radius:var(--rounded-sm); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .sp-row__icon--warning { background:var(--color-warning-l2); color:var(--color-warning-d1); }
+    .sp-row__icon--primary  { background:var(--color-primary-l3); color:var(--color-primary); }
+    .sp-row__icon .lexicon-icon { width:14px; height:14px; }
+    .sp-row__body { flex:1; }
+    .sp-row__name { font-size:var(--font-size-base); color:var(--color-dark); font-weight:var(--font-weight-semi); }
+    .sp-row__type { font-size:11px; color:var(--color-secondary); }
+    .sp-row__right { text-align:right; flex-shrink:0; }
+    .sp-row__dot { width:6px; height:6px; border-radius:50%; background:var(--color-primary); flex-shrink:0; }
+    .sp-more { padding:var(--spacing-3) var(--spacing-5); font-size:var(--font-size-sm); color:var(--color-secondary); text-align:center; }
+
+    .detail-usage { display:grid; grid-template-columns:1fr 1fr; gap:var(--spacing-4); }
+    .detail-usage__card { background:var(--color-primary-l3); border-radius:var(--rounded-md); padding:var(--spacing-4) var(--spacing-5); text-align:center; }
+    .detail-usage__value { font-size:32px; font-weight:var(--font-weight-bold); color:var(--color-primary); line-height:1; }
+    .detail-usage__label { font-size:var(--font-size-sm); color:var(--color-secondary); margin-top:var(--spacing-2); }
+
+    .site-group__header { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-3) var(--spacing-5); background:var(--color-light-l1); border-bottom:1px solid var(--color-light-d2); cursor:pointer; }
+    .site-group__name { flex:1; font-size:var(--font-size-base); color:var(--color-dark); font-weight:var(--font-weight-semi); }
+    .site-group__pages { font-size:var(--font-size-sm); color:var(--color-secondary); }
+    .site-group__caret .lexicon-icon { width:12px; height:12px; color:var(--color-secondary); transition:transform 150ms ease; }
+    .site-group.is-expanded .site-group__caret .lexicon-icon { transform:rotate(90deg); }
+    /* Settings section toggle */
+    .settings-section__toggle { display:flex; align-items:center; justify-content:space-between; width:100%; padding:var(--spacing-5) var(--spacing-6); background:none; border:none; cursor:pointer; font-family:inherit; border-bottom:1px solid var(--color-secondary-l3); }
+    .settings-section__toggle:hover { background:var(--color-light-l1); }
+    #settings-section.is-collapsed .settings-section__toggle { border-bottom:none; }
+    .settings-section__title { font-size:var(--font-size-md); font-weight:var(--font-weight-bold); color:var(--color-dark); }
+    .settings-section__caret { width:16px; height:16px; color:var(--color-secondary); transition:transform 150ms ease; }
+    #settings-section.is-collapsed .settings-section__caret { transform:rotate(-90deg); }
+    #settings-section.is-collapsed #settings-fields,
+    #settings-section.is-collapsed .sheet-footer { display:none; }
+
+    .site-group__list { display:none; padding:var(--spacing-2) 0; border-bottom:1px solid var(--color-light-d2); }
+    .site-group.is-expanded .site-group__list { display:block; }
+    .site-group:last-child .site-group__list { border-bottom:none; }
+    .site-page-item { display:flex; align-items:center; gap:var(--spacing-3); padding:var(--spacing-2) var(--spacing-5) var(--spacing-2) calc(var(--spacing-5) + var(--spacing-4)); font-size:var(--font-size-sm); color:var(--color-dark); }
+    .site-page-item .lexicon-icon { width:14px; height:14px; color:var(--color-secondary); flex-shrink:0; }
+  </style>
+</head>
+
+<body style="margin:0; display:grid; height:100vh; overflow:hidden;">
+
+<button class="a11y-trigger" id="a11y-trigger" type="button"><svg class="lexicon-icon"><use href="#accessibility"></use></svg> Open Accessibility Menu</button>
+
+<!-- LEFT: Applications Panel -->
+<aside class="control-panel" id="control-panel" tabindex="-1" style="height:100vh;">
+
+  <div class="control-panel__header">
+    <div class="cp-name-picker">
+      <button class="cp-name-picker__btn" id="cp-picker-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cp-global-menu">
+        <span class="control-panel__sticker"><svg class="lexicon-icon"><use href="#squares"></use></svg></span>
+        <span class="control-panel__title">Applications</span>
+        <svg class="lexicon-icon caret"><use href="#caret-bottom"></use></svg>
+      </button>
+      <div class="dropdown cp-global-menu" id="cp-global-menu" role="menu" hidden>
+        <button class="gm-item" role="menuitem" type="button"><span class="gm-item__icon"><svg class="lexicon-icon"><use href="#squares"></use></svg></span><span>Applications</span></button>
+        <button class="gm-item" role="menuitem" type="button"><span class="gm-item__icon"><svg class="lexicon-icon"><use href="#shopping-cart"></use></svg></span><span>Commerce</span></button>
+        <button class="gm-item" role="menuitem" type="button"><span class="gm-item__icon"><svg class="lexicon-icon"><use href="#web-content"></use></svg></span><span>CMS</span></button>
+        <button class="gm-item gm-item--control-panel" role="menuitem" type="button"><span class="gm-item__icon"><svg class="lexicon-icon"><use href="#control-panel"></use></svg></span><span>Control Panel</span></button>
+        <div class="dropdown__divider" style="margin:var(--spacing-2) 0;"></div>
+        <p class="gm-section-title">Sites</p>
+        <button class="gm-site gm-site--active" role="menuitem" type="button"><span class="gm-dot gm-dot--primary"></span>Liferay DXP Site</button>
+        <button class="gm-site" role="menuitem" type="button"><span class="gm-dot gm-dot--warning"></span>empty-site</button>
+        <button class="gm-site" role="menuitem" type="button"><span class="gm-dot gm-dot--secondary"></span>Global</button>
+      </div>
+    </div>
+    <div class="control-panel__actions">
+      <button class="btn btn--borderless btn--sm btn--icon control-panel__close" id="cp-close" type="button" aria-label="Close"><svg class="lexicon-icon"><use href="#times"></use></svg></button>
+      <span class="cp-tip">
+        <button class="btn btn--borderless btn--sm btn--icon" id="cp-theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="lexicon-icon" id="cp-theme-icon"><use href="#moon"></use></svg></button>
+        <span class="tooltip tooltip--top cp-tip__bubble" role="tooltip">Switch to dark mode</span>
+      </span>
+      <span class="cp-tip">
+        <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="Sites"><svg class="lexicon-icon"><use href="#sites"></use></svg></button>
+        <span class="tooltip tooltip--top cp-tip__bubble" role="tooltip">Sites</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="control-panel__search">
+    <div class="search">
+      <input class="input__field search__field" type="search" placeholder="Search" aria-label="Search applications">
+      <button class="search__clear" aria-label="Clear" hidden type="button"><svg class="lexicon-icon"><use href="#times-circle-full"></use></svg></button>
+      <button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button>
+    </div>
+  </div>
+
+  <div class="control-panel__body">
+    <ul class="control-panel__groups">
+
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event); window.location='applications-panel.html'">
+          <span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#home"></use></svg></span>
+          Home
+        </button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#announcement"></use></svg></span>
+          Announcements &amp; Alerts
+        </button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__item is-active" type="button" onclick="setActive(event); window.location='design-libraries-list.html'">
+          <span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#books-brush"></use></svg></span>
+          Design Libraries
+        </button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__item" type="button" onclick="setActive(event)">
+          <span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#seo"></use></svg></span>
+          SEO &amp; AEO Studio
+        </button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="true">
+          Workflow <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#process-builder"></use></svg></span>Process Builder</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#analytics"></use></svg></span>Metrics</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#submission"></use></svg></span>Submissions</button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="false">
+          Site Search <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#blue-print"></use></svg></span>Blueprints</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#synonyms"></use></svg></span>Synonyms</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#search"></use></svg></span>Results</button>
+      </li>
+
+      <li class="control-panel__group">
+        <button class="control-panel__group-header" type="button" aria-expanded="false">
+          Developer &amp; Integration <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#puzzle"></use></svg></span>Client Extensions</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#export"></use></svg></span>Export Packages</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#import"></use></svg></span>Import Packages</button>
+      </li>
+
+      <li class="control-panel__group" style="font-size:var(--font-size-sm);">
+        <button class="control-panel__group-header" type="button" aria-expanded="false">
+          Legacy <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)" style="font-size:var(--font-size-sm);"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#books"></use></svg></span>Asset Libraries</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)" style="font-size:var(--font-size-sm);"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#display-content"></use></svg></span>Content Dashboard</button>
+        <button class="control-panel__item" type="button" onclick="setActive(event)" style="font-size:var(--font-size-sm);"><span class="control-panel__item-icon"><svg class="lexicon-icon"><use href="#publications"></use></svg></span>Publications</button>
+      </li>
+
+    </ul>
+  </div>
+
+</aside>
+
+<!-- RIGHT COLUMN -->
+<div style="display:flex; flex-direction:column; height:100vh; overflow:hidden;">
+
+  <!-- Control menu -->
+  <div class="control-menu">
+    <div class="control-menu__left">
+      <div class="control-menu__btns">
+        <button class="control-menu__btn" id="cp-toggle" type="button" aria-label="Toggle product menu" aria-expanded="true" aria-controls="control-panel">
+          <svg class="lexicon-icon" id="cp-toggle-icon"><use href="#product-menu-open"></use></svg>
+        </button>
+      </div>
+      <span class="control-menu__title">Applications</span>
+    </div>
+    <div class="control-menu__right">
+      <button class="control-menu__btn" type="button" aria-label="Global navigation"><svg class="lexicon-icon"><use href="#grid"></use></svg></button>
+      <div class="user-menu">
+        <button class="control-menu__avatar user-menu__trigger" id="user-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="User menu">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=72&h=72&fit=crop&auto=format" alt="User avatar">
+        </button>
+        <ul class="dropdown user-menu__dropdown" role="menu" aria-labelledby="user-menu-trigger">
+          <li class="dropdown__group-title">Gabs Moreno</li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Profile</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">My Dashboard</button></li>
+          <li class="dropdown__divider" role="separator"></li>
+          <li><button class="dropdown__item" id="user-menu-a11y" role="menuitem" type="button">Accessibility Menu</button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">Sign Out</button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Library header + tabs -->
+  <div class="dl-header">
+    <div class="dl-header__top">
+      <!-- Breadcrumb -->
+      <nav class="dl-breadcrumb" aria-label="Breadcrumb">
+        <button class="dl-breadcrumb__link" type="button" onclick="window.location='design-libraries-list.html'">Design Libraries</button>
+        <svg class="lexicon-icon dl-breadcrumb__sep"><use href="#angle-right-small"></use></svg>
+        <span class="dl-breadcrumb__current">Acme Global Brand</span>
+        <button class="btn btn--borderless btn--xs btn--icon dl-breadcrumb__menu" type="button" aria-label="More actions" onclick="this.closest('.dl-breadcrumb').classList.toggle('is-open')">
+          <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+        </button>
+        <ul class="dropdown dl-breadcrumb__dropdown" role="menu">
+          <li><button class="dropdown__item" role="menuitem" type="button" onclick="openOverlay('impact-overlay')">
+            <svg class="lexicon-icon dropdown__item-icon"><use href="#change-list"></use></svg> Review impact
+          </button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button" onclick="openOverlay('impact-overlay')">
+            <svg class="lexicon-icon dropdown__item-icon"><use href="#upload"></use></svg> Publish changes
+          </button></li>
+          <li class="dropdown__divider" role="separator"></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">
+            <svg class="lexicon-icon dropdown__item-icon"><use href="#pencil"></use></svg> Rename
+          </button></li>
+          <li><button class="dropdown__item" role="menuitem" type="button">
+            <svg class="lexicon-icon dropdown__item-icon"><use href="#trash"></use></svg> Delete
+          </button></li>
+        </ul>
+      </nav>
+
+      <!-- Page-level actions (right side) -->
+      <div class="dl-header__actions">
+        <button class="btn btn--secondary btn--sm" type="button" onclick="openOverlay('impact-overlay')">
+          <svg class="lexicon-icon"><use href="#change-list"></use></svg>
+          Review impact
+          <span class="badge badge--warning" style="margin-left:var(--spacing-1);">3</span>
+        </button>
+        <button class="btn btn--primary btn--sm" type="button" onclick="openOverlay('impact-overlay')">
+          <svg class="lexicon-icon"><use href="#upload"></use></svg>
+          Publish changes
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <nav class="dl-tabs" role="tablist" aria-label="Library sections">
+      <button class="dl-tab is-active" role="tab" aria-selected="true" data-tab="tab-overview" type="button" onclick="switchTab(event)">Overview</button>
+      <button class="dl-tab" role="tab" aria-selected="false" data-tab="tab-assets" type="button" onclick="switchTab(event)">Assets</button>
+      <button class="dl-tab" role="tab" aria-selected="false" data-tab="tab-sites" type="button" onclick="switchTab(event)">Connected Sites</button>
+      <button class="dl-tab" role="tab" aria-selected="false" data-tab="tab-settings" type="button" onclick="switchTab(event)">Settings</button>
+      <button class="dl-tab" role="tab" aria-selected="false" data-tab="tab-members" type="button" onclick="switchTab(event)">Members</button>
+    </nav>
+  </div>
+
+  <!-- Tab content -->
+  <div class="dl-content">
+
+    <!-- ════ TAB: OVERVIEW ════ -->
+    <div class="dl-view is-active" id="tab-overview" role="tabpanel">
+      <div class="ov-page">
+
+        <!-- ATTENTION REQUIRED -->
+        <div>
+          <div class="ov-stats">
+
+            <div class="ov-stat ov-stat--warning">
+              <div class="ov-stat__header">
+                <span class="ov-stat__name">Uncommitted Changes</span>
+                <span class="ov-stat__icon ov-stat__icon--warning"><svg class="lexicon-icon"><use href="#change-list"></use></svg></span>
+              </div>
+              <p class="ov-stat__desc">Assets modified but not yet published to connected sites.</p>
+              <div class="ov-stat__value">3</div>
+              <p class="ov-stat__trend ov-stat__trend--up">▲ Affecting 8 sites · 47 pages</p>
+            </div>
+
+            <div class="ov-stat ov-stat--danger">
+              <div class="ov-stat__header">
+                <span class="ov-stat__name">Inactive Sites</span>
+                <span class="ov-stat__icon ov-stat__icon--danger"><svg class="lexicon-icon"><use href="#sites"></use></svg></span>
+              </div>
+              <p class="ov-stat__desc">Connected sites not consuming any library asset.</p>
+              <div class="ov-stat__value">1</div>
+              <p class="ov-stat__trend ov-stat__trend--up">▲ Last active 6 months ago</p>
+            </div>
+
+            <div class="ov-stat">
+              <div class="ov-stat__header">
+                <span class="ov-stat__name">Total Assets</span>
+                <span class="ov-stat__icon ov-stat__icon--primary"><svg class="lexicon-icon"><use href="#grid"></use></svg></span>
+              </div>
+              <p class="ov-stat__desc">Assets currently stored in this library.</p>
+              <div class="ov-stat__value">33</div>
+              <p class="ov-stat__trend">Across 5 asset types</p>
+            </div>
+
+            <div class="ov-stat">
+              <div class="ov-stat__header">
+                <span class="ov-stat__name">Connected Sites</span>
+                <span class="ov-stat__icon ov-stat__icon--primary"><svg class="lexicon-icon"><use href="#sites"></use></svg></span>
+              </div>
+              <p class="ov-stat__desc">Sites currently consuming assets from this library.</p>
+              <div class="ov-stat__value">12</div>
+              <p class="ov-stat__trend">4 shown · <a class="btn btn--link btn--xs" href="#" onclick="switchTabById('tab-sites');return false;" style="font-size:inherit;">View all</a></p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- NEEDS REVIEW -->
+        <div>
+          <p class="ov-section-title"><svg class="lexicon-icon"><use href="#time"></use></svg> Needs Review</p>
+          <div class="ov-two-col">
+
+            <div class="ov-list-card">
+              <div class="ov-list-card__header">
+                <p class="ov-list-card__title">Pending Publishes <a class="btn btn--link btn--sm" href="#" onclick="switchTabById('tab-assets');return false;" style="font-size:var(--font-size-sm);">View All</a></p>
+                <p class="ov-list-card__desc">Assets with uncommitted changes ready to publish.</p>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--warning"><svg class="lexicon-icon"><use href="#color-picker"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name" onclick="openDetailPanel('Acme Brand Tokens','Style Book','color-picker')">Acme Brand Tokens</button>
+                  <p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">Draft</span><span>Modified today, 11:34</span></p>
+                </div>
+                <div class="ov-list-item__actions"><button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--warning"><svg class="lexicon-icon"><use href="#file-template"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name" onclick="openDetailPanel('Global Header Master Page','Master Page','file-template')">Global Header Master Page</button>
+                  <p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">Draft</span><span>Modified 2 days ago</span></p>
+                </div>
+                <div class="ov-list-item__actions"><button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--warning"><svg class="lexicon-icon"><use href="#display-content"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name" onclick="openDetailPanel('Product DPT','Display Page Template','display-content')">Product DPT</button>
+                  <p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">Draft</span><span>Modified 3 days ago</span></p>
+                </div>
+                <div class="ov-list-item__actions"><button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+              </div>
+            </div>
+
+            <div class="ov-list-card">
+              <div class="ov-list-card__header">
+                <p class="ov-list-card__title">Pages with Most Assets</p>
+                <p class="ov-list-card__desc">Pages across connected sites consuming the most library assets.</p>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#page"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name">Homepage</button>
+                  <p class="ov-list-item__meta"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-blue);color:var(--color-chart-blue);font-size:10px;">Co</span><span>Acme Corporate</span></p>
+                </div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">18</span>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#page"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name">Dashboard</button>
+                  <p class="ov-list-item__meta"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-teal-l1);color:var(--color-chart-teal-l1);font-size:10px;">B2</span><span>Acme B2B Extranet</span></p>
+                </div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">14</span>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#page"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name">Products</button>
+                  <p class="ov-list-item__meta"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-purple);color:var(--color-chart-purple);font-size:10px;">Em</span><span>Acme EMEA Hub</span></p>
+                </div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">11</span>
+              </div>
+              <div class="ov-list-item">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#page"></use></svg></span>
+                <div class="ov-list-item__body">
+                  <button class="ov-list-item__name">About Us</button>
+                  <p class="ov-list-item__meta"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-orange);color:var(--color-chart-orange);font-size:10px;">Ap</span><span>Acme APAC Portal</span></p>
+                </div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">9</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ASSET INVENTORY -->
+        <div>
+          <p class="ov-section-title"><svg class="lexicon-icon"><use href="#grid"></use></svg> Asset Inventory</p>
+          <div class="ov-two-col">
+
+            <div class="ov-list-card">
+              <div class="ov-list-card__header">
+                <p class="ov-list-card__title">By Type <a class="btn btn--link btn--sm" href="#" onclick="switchTabById('tab-assets');return false;" style="font-size:var(--font-size-sm);">View All</a></p>
+                <p class="ov-list-card__desc">33 assets across 5 types.</p>
+              </div>
+              <div class="ov-list-item" onclick="switchTabById('tab-assets','Style Books')" style="cursor:pointer;">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#color-picker"></use></svg></span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Style Books</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">1 draft</span></p></div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">3</span>
+              </div>
+              <div class="ov-list-item" onclick="switchTabById('tab-assets','Fragments')" style="cursor:pointer;">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#puzzle"></use></svg></span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Fragments</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--success">All published</span></p></div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">12</span>
+              </div>
+              <div class="ov-list-item" onclick="switchTabById('tab-assets','Master Pages')" style="cursor:pointer;">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#file-template"></use></svg></span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Master Pages</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">1 draft</span></p></div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">4</span>
+              </div>
+              <div class="ov-list-item" onclick="switchTabById('tab-assets','Page Templates')" style="cursor:pointer;">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#page-template"></use></svg></span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Page Templates</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--success">All published</span></p></div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">8</span>
+              </div>
+              <div class="ov-list-item" onclick="switchTabById('tab-assets','Display Page Templates')" style="cursor:pointer;">
+                <span class="ov-list-item__icon ov-list-item__icon--primary"><svg class="lexicon-icon"><use href="#display-content"></use></svg></span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Display Page Templates</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">1 draft</span></p></div>
+                <span style="font-size:var(--font-size-base);font-weight:var(--font-weight-bold);color:var(--color-dark);">6</span>
+              </div>
+            </div>
+
+            <div class="ov-list-card">
+              <div class="ov-list-card__header">
+                <p class="ov-list-card__title">Connected Sites <a class="btn btn--link btn--sm" href="#" onclick="switchTabById('tab-sites');return false;" style="font-size:var(--font-size-sm);">View All</a></p>
+                <p class="ov-list-card__desc">12 sites connected to this library.</p>
+              </div>
+              <div class="ov-list-item">
+                <span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-blue);color:var(--color-chart-blue);">Co</span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Acme Corporate</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--info">Synced</span><span>2 hours ago</span></p></div>
+                <button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+              </div>
+              <div class="ov-list-item">
+                <span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-purple);color:var(--color-chart-purple);">Em</span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Acme EMEA Hub</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--info">Synced</span><span>1 day ago</span></p></div>
+                <button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+              </div>
+              <div class="ov-list-item">
+                <span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-orange);color:var(--color-chart-orange);">Ap</span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Acme APAC Portal</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--info">Synced</span><span>3 days ago</span></p></div>
+                <button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+              </div>
+              <div class="ov-list-item">
+                <span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-teal-l1);color:var(--color-chart-teal-l1);">B2</span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name">Acme B2B Extranet</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--info">Synced</span><span>6 hours ago</span></p></div>
+                <button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+              </div>
+              <div class="ov-list-item">
+                <span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-secondary-l1);color:var(--color-secondary-l1);">Ca</span>
+                <div class="ov-list-item__body"><button class="ov-list-item__name" style="color:var(--color-secondary);">Acme Careers</button><p class="ov-list-item__meta"><span class="label label--sm label--bold label--secondary">Inactive</span><span>6 months ago</span></p></div>
+                <button class="btn btn--borderless btn--xs btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+              </div>
+              <div style="padding:var(--spacing-3) var(--spacing-5);border-top:1px solid var(--color-light-d1);">
+                <a class="btn btn--link btn--sm" href="#" onclick="switchTabById('tab-sites');return false;">+ 7 more sites</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /tab-overview -->
+
+    <!-- ════ TAB: ASSETS ════ -->
+    <div class="dl-view" id="tab-assets" role="tabpanel">
+      <div class="assets-view">
+        <div class="assets-view__header">
+          <h2 class="assets-view__title" id="assets-title">Style Books</h2>
+          <button class="btn btn--primary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New</button>
+        </div>
+
+        <!-- Asset type filter pills -->
+        <div class="dl-type-filter" role="tablist">
+          <button class="dl-type-btn is-active" onclick="filterAssets(event,'Style Books')" type="button" role="tab">Style Books <span class="dl-type-btn__dot"></span></button>
+          <button class="dl-type-btn" onclick="filterAssets(event,'Fragments')" type="button" role="tab">Fragments</button>
+          <button class="dl-type-btn" onclick="filterAssets(event,'Master Pages')" type="button" role="tab">Master Pages <span class="dl-type-btn__dot"></span></button>
+          <button class="dl-type-btn" onclick="filterAssets(event,'Page Templates')" type="button" role="tab">Page Templates</button>
+          <button class="dl-type-btn" onclick="filterAssets(event,'Display Page Templates')" type="button" role="tab">Display Page Templates <span class="dl-type-btn__dot"></span></button>
+        </div>
+
+        <div class="management-toolbar">
+          <div class="management-toolbar__bar">
+            <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label>
+            <button class="btn btn--borderless btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+            <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search assets"><button class="search__clear" aria-label="Clear" hidden type="button"><svg class="lexicon-icon"><use href="#times-circle-full"></use></svg></button><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+          </div>
+        </div>
+
+        <div class="dl-table-wrap">
+          <table class="table">
+            <thead><tr>
+              <th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></th>
+              <th>Name</th><th>Status</th><th>Usage</th><th>Last published</th><th>Modified</th>
+              <th class="table__cell--gutter"></th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td>
+                <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon"><use href="#color-picker"></use></svg><a href="#" class="table__title" onclick="openDetailPanel('Acme Brand Tokens','Style Book','color-picker');return false;">Acme Brand Tokens</a></span></td>
+                <td><span class="label label--sm label--bold label--secondary">Draft</span></td>
+                <td><div class="usage-cell"><span class="usage-cell__main">8 sites · 24 pages</span><button class="usage-cell__link" onclick="openDetailPanel('Acme Brand Tokens','Style Book','color-picker')">View details</button></div></td>
+                <td>15 May 2025</td><td>Today, 11:34</td>
+                <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+              </tr>
+              <tr>
+                <td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td>
+                <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon"><use href="#color-picker"></use></svg><a href="#" class="table__title" onclick="openDetailPanel('High Contrast Accessibility','Style Book','color-picker');return false;">High Contrast Accessibility</a></span></td>
+                <td><span class="label label--sm label--bold label--success">Published</span></td>
+                <td><div class="usage-cell"><span class="usage-cell__main">3 sites · 8 pages</span><button class="usage-cell__link" onclick="openDetailPanel('High Contrast Accessibility','Style Book','color-picker')">View details</button></div></td>
+                <td>2 Apr 2025</td><td>2 Apr 2025</td>
+                <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+              </tr>
+              <tr>
+                <td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td>
+                <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon"><use href="#color-picker"></use></svg><a href="#" class="table__title" onclick="openDetailPanel('EMEA Regional Palette','Style Book','color-picker');return false;">EMEA Regional Palette</a></span></td>
+                <td><span class="label label--sm label--bold label--success">Published</span></td>
+                <td><div class="usage-cell"><span class="usage-cell__main">1 site · 18 pages</span><button class="usage-cell__link" onclick="openDetailPanel('EMEA Regional Palette','Style Book','color-picker')">View details</button></div></td>
+                <td>10 Mar 2025</td><td>10 Mar 2025</td>
+                <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /tab-assets -->
+
+    <!-- ════ TAB: CONNECTED SITES ════ -->
+    <div class="dl-view" id="tab-sites" role="tabpanel">
+      <div class="assets-view">
+        <div class="assets-view__header">
+          <h2 class="assets-view__title">Connected Sites</h2>
+          <button class="btn btn--primary btn--sm" type="button"><svg class="lexicon-icon"><use href="#link"></use></svg> Connect site</button>
+        </div>
+        <div class="management-toolbar">
+          <div class="management-toolbar__bar">
+            <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label>
+            <button class="btn btn--borderless btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+            <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search sites"><button class="search__clear" aria-label="Clear" hidden type="button"><svg class="lexicon-icon"><use href="#times-circle-full"></use></svg></button><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+          </div>
+        </div>
+        <div class="dl-table-wrap">
+          <table class="table">
+            <thead><tr>
+              <th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></th>
+              <th>Site</th><th>Connected on</th><th>Last sync</th><th>Assets used</th><th>Overrides</th><th>Status</th>
+              <th class="table__cell--gutter"></th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td><td><span class="table__title-wrap"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-blue);color:var(--color-chart-blue);margin-right:var(--spacing-3);">Co</span><span class="table__title">Acme Corporate</span></span></td><td>12 Jan 2025</td><td>2h ago</td><td><div class="usage-cell"><span class="usage-cell__main">24 pages</span><span class="usage-cell__sub">3 Style Books · 8 Master Pages</span></div></td><td><span style="color:var(--color-secondary);">—</span></td><td><span class="label label--sm label--bold label--info">Synced</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+              <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td><td><span class="table__title-wrap"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-purple);color:var(--color-chart-purple);margin-right:var(--spacing-3);">Em</span><span class="table__title">Acme EMEA Hub</span></span></td><td>3 Feb 2025</td><td>1d ago</td><td><div class="usage-cell"><span class="usage-cell__main">18 pages</span><span class="usage-cell__sub">2 Style Books · 6 Fragments</span></div></td><td><span style="color:var(--color-secondary);">—</span></td><td><span class="label label--sm label--bold label--info">Synced</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+              <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td><td><span class="table__title-wrap"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-orange);color:var(--color-chart-orange);margin-right:var(--spacing-3);">Ap</span><span class="table__title">Acme APAC Portal</span></span></td><td>20 Feb 2025</td><td>3d ago</td><td><div class="usage-cell"><span class="usage-cell__main">12 pages</span><span class="usage-cell__sub">1 Style Book · 4 Fragments</span></div></td><td><span style="color:var(--color-secondary);">—</span></td><td><span class="label label--sm label--bold label--info">Synced</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+              <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td><td><span class="table__title-wrap"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-teal-l1);color:var(--color-chart-teal-l1);margin-right:var(--spacing-3);">B2</span><span class="table__title">Acme B2B Extranet</span></span></td><td>5 Mar 2025</td><td>6h ago</td><td><div class="usage-cell"><span class="usage-cell__main">31 pages</span><span class="usage-cell__sub">3 Style Books · 12 Fragments · 2 DPTs</span></div></td><td><span style="color:var(--color-secondary);">—</span></td><td><span class="label label--sm label--bold label--info">Synced</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+              <tr style="opacity:0.6;"><td class="table__cell--gutter"><label class="checkbox" aria-label="Select"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></td><td><span class="table__title-wrap"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-secondary-l1);color:var(--color-secondary-l1);margin-right:var(--spacing-3);">Ca</span><span class="table__title">Acme Careers</span></span></td><td>10 Dec 2024</td><td>6mo ago</td><td><div class="usage-cell"><span class="usage-cell__sub">No assets consumed</span></div></td><td><span style="color:var(--color-secondary);">—</span></td><td><span class="label label--sm label--bold label--secondary">Inactive</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /tab-sites -->
+
+    <!-- ════ TAB: SETTINGS ════ -->
+    <div class="dl-view" id="tab-settings" role="tabpanel">
+      <div style="max-width:640px; margin:var(--spacing-7) auto; padding:0 var(--spacing-7) var(--spacing-10);">
+
+        <!-- Collapsible settings section -->
+        <div class="sheet" id="settings-section">
+          <button class="settings-section__toggle" type="button" onclick="toggleSettingsSection()" aria-expanded="true" aria-controls="settings-fields">
+            <span class="settings-section__title">Settings</span>
+            <svg class="lexicon-icon settings-section__caret"><use href="#angle-down-small"></use></svg>
+          </button>
+
+          <div class="sheet-section" id="settings-fields">
+            <div class="form-group">
+              <label class="form-group__label" for="lib-name">
+                Name <span style="color:var(--color-danger);">*</span>
+              </label>
+              <input class="input__field" id="lib-name" type="text" value="Acme Global Brand" required>
+            </div>
+            <div class="form-group">
+              <label class="form-group__label" for="lib-desc">Description</label>
+              <textarea class="input__field input__field--textarea" id="lib-desc" rows="3">A design library to organise and manage all your Style Books</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-group__label" for="lib-groupid">Group ID</label>
+              <input class="input__field" id="lib-groupid" type="text" value="16930989" readonly style="background:var(--color-light-l1);color:var(--color-secondary);">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-group__label" for="lib-erc" style="display:flex;align-items:center;gap:var(--spacing-2);">
+                ERC
+                <span class="cp-tip" style="display:inline-flex;">
+                  <button type="button" style="width:16px;height:16px;border-radius:50%;background:var(--color-secondary-l2);border:none;color:var(--color-secondary);font-size:10px;font-weight:var(--font-weight-bold);cursor:default;display:flex;align-items:center;justify-content:center;font-family:inherit;">?</button>
+                  <span class="tooltip tooltip--top cp-tip__bubble" role="tooltip">External Reference Code — a stable identifier for this library across environments.</span>
+                </span>
+              </label>
+              <input class="input__field" id="lib-erc" type="text" value="80b66d77-8a5c-bb44-1c90-98943mc234">
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <button class="btn btn--primary" type="button">Save</button>
+            <button class="btn btn--secondary" type="button" style="margin-left:var(--spacing-3);">Cancel</button>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /tab-settings -->
+
+    <!-- ════ TAB: MEMBERS ════ -->
+    <div class="dl-view" id="tab-members" role="tabpanel">
+      <div style="max-width:640px; margin:var(--spacing-7) auto; padding:0 var(--spacing-7) var(--spacing-10);">
+
+        <!-- Add people -->
+        <p style="font-size:var(--font-size-sm);font-weight:var(--font-weight-semi);color:var(--color-dark);margin:0 0 var(--spacing-3);">Add people to collaborate</p>
+        <div class="input-group" style="margin-bottom:var(--spacing-7);">
+          <div class="input-group__item input-group__item--shrink">
+            <button class="btn btn--secondary" type="button" style="border-radius:var(--rounded-sm) 0 0 var(--rounded-sm);border-right:none;">
+              Users <svg class="lexicon-icon" style="width:10px;height:10px;margin-left:var(--spacing-1);"><use href="#caret-double-l"></use></svg>
+            </button>
+          </div>
+          <div class="input-group__item">
+            <input class="input__field" type="text" placeholder="Enter name or email" style="border-radius:0;border-left:none;border-right:none;">
+          </div>
+          <div class="input-group__item input-group__item--shrink">
+            <button class="btn btn--primary" type="button" style="border-radius:0 var(--rounded-sm) var(--rounded-sm) 0;">Invite</button>
+          </div>
+        </div>
+
+        <!-- Who has access -->
+        <p style="font-size:var(--font-size-sm);font-weight:var(--font-weight-semi);color:var(--color-dark);margin:0 0 var(--spacing-3);">Who has access</p>
+        <div class="sheet" style="padding:0;">
+
+          <!-- Arnold Daves -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-chart-blue);color:var(--color-white);flex-shrink:0;">AD</span>
+            <span class="members-row__name">Arnold Daves</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Administrator <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Mery Sans -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-chart-purple);color:var(--color-white);flex-shrink:0;">MS</span>
+            <span class="members-row__name">Mery Sans</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Administrator <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Carol Garcez -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-chart-orange);color:var(--color-white);flex-shrink:0;">CG</span>
+            <span class="members-row__name">Carol Garcez</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Space Member, Content Reviewer <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Marketing (group) -->
+          <div class="members-row">
+            <span class="sticker sticker--circle sticker--outline" style="flex-shrink:0;"><svg class="lexicon-icon"><use href="#users"></use></svg></span>
+            <span class="members-row__name">Marketing <span style="color:var(--color-secondary);font-weight:var(--font-weight-normal);">(20 members)</span></span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Content Creator, Content Reviewer, +1 <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Don Matsumae -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-chart-teal-l1);color:var(--color-white);flex-shrink:0;">DM</span>
+            <span class="members-row__name">Don Matsumae</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Space Member, Content Reviewer <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Maureen Hall -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-chart-pink);color:var(--color-white);flex-shrink:0;">MH</span>
+            <span class="members-row__name">Maureen Hall</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Space Member <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+          <!-- Samantha Christensen -->
+          <div class="members-row">
+            <span class="sticker sticker--circle" style="background:var(--color-success);color:var(--color-white);flex-shrink:0;">SC</span>
+            <span class="members-row__name">Samantha Christensen</span>
+            <div class="members-row__role">
+              <button class="btn btn--borderless btn--sm" type="button">Space Member <svg class="lexicon-icon" style="width:10px;height:10px;"><use href="#caret-bottom"></use></svg></button>
+            </div>
+            <button class="btn btn--borderless btn--sm btn--icon" aria-label="Remove"><svg class="lexicon-icon lexicon-icon-sm"><use href="#times-circle"></use></svg></button>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /tab-members -->
+
+  </div><!-- /dl-content -->
+</div><!-- /right column -->
+
+
+<!-- ════ IMPACT OVERLAY ════ -->
+<div class="sp-overlay" id="impact-overlay" role="dialog" aria-modal="true" aria-label="Before you publish">
+  <div class="sp-backdrop" onclick="closeOverlay('impact-overlay')"></div>
+  <div class="dl-side-panel">
+    <div class="sp-header">
+      <span class="sp-header__icon sp-header__icon--warning"><svg class="lexicon-icon"><use href="#warning-full"></use></svg></span>
+      <div class="sp-header__group"><h2 class="sp-header__title">Before you publish</h2><p class="sp-header__sub">3 assets with uncommitted changes</p></div>
+      <button class="btn btn--borderless btn--sm btn--icon" aria-label="Close" onclick="closeOverlay('impact-overlay')"><svg class="lexicon-icon"><use href="#times"></use></svg></button>
+    </div>
+    <div class="sp-body">
+      <div>
+        <p class="sp-section-title">Impact summary</p>
+        <div class="impact-summary">
+          <div class="impact-summary__card"><div class="impact-summary__value">8</div><p class="impact-summary__label">Sites affected</p></div>
+          <div class="impact-summary__card"><div class="impact-summary__value">47</div><p class="impact-summary__label">Pages affected</p></div>
+        </div>
+      </div>
+      <div>
+        <p class="sp-section-title">Changed assets (3)</p>
+        <div class="sp-card">
+          <div class="sp-row"><span class="sp-row__icon sp-row__icon--warning"><svg class="lexicon-icon"><use href="#color-picker"></use></svg></span><div class="sp-row__body"><p class="sp-row__name">Acme Brand Tokens</p><span class="sp-row__type">Style Book · color tokens updated</span></div><div class="sp-row__right"><span class="usage-cell__main">8 sites</span><br><span class="usage-cell__sub">24 pages</span></div></div>
+          <div class="sp-row"><span class="sp-row__icon sp-row__icon--warning"><svg class="lexicon-icon"><use href="#file-template"></use></svg></span><div class="sp-row__body"><p class="sp-row__name">Global Header Master Page</p><span class="sp-row__type">Master Page · navigation layout updated</span></div><div class="sp-row__right"><span class="usage-cell__main">6 sites</span><br><span class="usage-cell__sub">18 pages</span></div></div>
+          <div class="sp-row"><span class="sp-row__icon sp-row__icon--warning"><svg class="lexicon-icon"><use href="#display-content"></use></svg></span><div class="sp-row__body"><p class="sp-row__name">Product DPT</p><span class="sp-row__type">Display Page Template · layout restructured</span></div><div class="sp-row__right"><span class="usage-cell__main">4 sites</span><br><span class="usage-cell__sub">5 pages</span></div></div>
+        </div>
+      </div>
+      <div>
+        <p class="sp-section-title">Affected sites</p>
+        <div class="sp-card">
+          <div class="sp-row"><span class="sp-row__dot"></span><span class="sp-row__name" style="flex:1;">Acme Corporate</span><span style="font-size:var(--font-size-sm);color:var(--color-secondary);">8 pages</span></div>
+          <div class="sp-row"><span class="sp-row__dot"></span><span class="sp-row__name" style="flex:1;">Acme EMEA Hub</span><span>7 pages <span class="label label--sm label--bold label--warning" style="margin-left:var(--spacing-2);">Overrides</span></span></div>
+          <div class="sp-row"><span class="sp-row__dot"></span><span class="sp-row__name" style="flex:1;">Acme APAC Portal</span><span>5 pages <span class="label label--sm label--bold label--warning" style="margin-left:var(--spacing-2);">Overrides</span></span></div>
+          <div class="sp-row"><span class="sp-row__dot"></span><span class="sp-row__name" style="flex:1;">Acme B2B Extranet</span><span style="font-size:var(--font-size-sm);color:var(--color-secondary);">12 pages</span></div>
+          <div class="sp-more">+ 4 more sites</div>
+        </div>
+      </div>
+    </div>
+    <div class="sp-footer">
+      <button class="btn btn--secondary btn--sm" type="button" onclick="closeOverlay('impact-overlay')">Cancel</button>
+      <button class="btn btn--primary btn--sm" type="button"><svg class="lexicon-icon"><use href="#upload"></use></svg> Publish now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ASSET DETAIL OVERLAY ════ -->
+<div class="sp-overlay" id="detail-overlay" role="dialog" aria-modal="true" aria-label="Asset usage">
+  <div class="sp-backdrop" onclick="closeOverlay('detail-overlay')"></div>
+  <div class="dl-side-panel">
+    <div class="sp-header">
+      <span class="sp-header__icon sp-header__icon--primary" id="detail-icon"><svg class="lexicon-icon"><use href="#color-picker"></use></svg></span>
+      <div class="sp-header__group"><h2 class="sp-header__title" id="detail-title">Acme Brand Tokens</h2><p class="sp-header__sub" id="detail-meta">Style Book · Draft · Last published 15 May 2025</p></div>
+      <button class="btn btn--borderless btn--sm btn--icon" aria-label="Close" onclick="closeOverlay('detail-overlay')"><svg class="lexicon-icon"><use href="#times"></use></svg></button>
+    </div>
+    <div class="sp-body">
+      <div>
+        <p class="sp-section-title">Usage</p>
+        <div class="detail-usage">
+          <div class="detail-usage__card"><div class="detail-usage__value">8</div><p class="detail-usage__label">Sites consuming this asset</p></div>
+          <div class="detail-usage__card"><div class="detail-usage__value">24</div><p class="detail-usage__label">Pages using this asset</p></div>
+        </div>
+      </div>
+      <div>
+        <p class="sp-section-title">Pages by site</p>
+        <div class="sp-card">
+          <div class="site-group is-expanded">
+            <div class="site-group__header" onclick="this.parentElement.classList.toggle('is-expanded')"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-blue);color:var(--color-chart-blue);">Co</span><span class="site-group__name">Acme Corporate</span><span class="site-group__pages">8 pages</span><span class="site-group__caret"><svg class="lexicon-icon"><use href="#angle-right"></use></svg></span></div>
+            <div class="site-group__list">
+              <div class="site-page-item"><svg class="lexicon-icon"><use href="#page"></use></svg> Home</div>
+              <div class="site-page-item"><svg class="lexicon-icon"><use href="#page"></use></svg> About Us</div>
+              <div class="site-page-item"><svg class="lexicon-icon"><use href="#page"></use></svg> Products</div>
+              <div class="site-page-item" style="color:var(--color-secondary);">+ 5 more pages</div>
+            </div>
+          </div>
+          <div class="site-group">
+            <div class="site-group__header" onclick="this.parentElement.classList.toggle('is-expanded')"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-purple);color:var(--color-chart-purple);">Em</span><span class="site-group__name">Acme EMEA Hub</span><span class="site-group__pages">7 pages <span class="label label--sm label--bold label--warning" style="margin-left:var(--spacing-2);">Overrides</span></span><span class="site-group__caret"><svg class="lexicon-icon"><use href="#angle-right"></use></svg></span></div>
+            <div class="site-group__list"><div class="site-page-item"><svg class="lexicon-icon"><use href="#page"></use></svg> EMEA Home</div><div class="site-page-item" style="color:var(--color-secondary);">+ 6 more pages</div></div>
+          </div>
+          <div class="site-group">
+            <div class="site-group__header" onclick="this.parentElement.classList.toggle('is-expanded')"><span class="sticker sticker--sm sticker--outline site-sticker" style="border-color:var(--color-chart-teal-l1);color:var(--color-chart-teal-l1);">B2</span><span class="site-group__name">Acme B2B Extranet</span><span class="site-group__pages">5 pages</span><span class="site-group__caret"><svg class="lexicon-icon"><use href="#angle-right"></use></svg></span></div>
+            <div class="site-group__list"><div class="site-page-item"><svg class="lexicon-icon"><use href="#page"></use></svg> Dashboard</div><div class="site-page-item" style="color:var(--color-secondary);">+ 4 more pages</div></div>
+          </div>
+          <div class="sp-more">+ 5 more sites</div>
+        </div>
+      </div>
+    </div>
+    <div class="sp-footer">
+      <button class="btn btn--secondary btn--sm" type="button" onclick="closeOverlay('detail-overlay')">Close</button>
+      <button class="btn btn--primary btn--sm" type="button"><svg class="lexicon-icon"><use href="#pencil"></use></svg> Edit asset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Accessibility modal -->
+<div class="modal-overlay" id="a11y-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="a11y-title">
+    <header class="modal__header"><h2 id="a11y-title" class="modal__title"><svg class="lexicon-icon"><use href="#accessibility"></use></svg> Accessibility Menu</h2><button class="btn btn--borderless btn--sm btn--icon modal__close" id="a11y-close" type="button" aria-label="Close"><svg class="lexicon-icon"><use href="#times"></use></svg></button></header>
+    <div class="modal__body">
+      <div class="a11y-option"><label class="toggle"><input type="checkbox" class="toggle__input" data-a11y="underline"><span class="toggle__track"><span class="toggle__dot"></span></span><span class="toggle__label">Underlined Links</span></label><p class="a11y-option__desc">Force underline on all links.</p></div>
+      <div class="a11y-option"><label class="toggle"><input type="checkbox" class="toggle__input" data-a11y="spacing"><span class="toggle__track"><span class="toggle__dot"></span></span><span class="toggle__label">Increased Text Spacing</span></label><p class="a11y-option__desc">Increase letter and word spacing.</p></div>
+      <div class="a11y-option"><label class="toggle"><input type="checkbox" class="toggle__input" data-a11y="reduce-motion"><span class="toggle__track"><span class="toggle__dot"></span></span><span class="toggle__label">Reduced Motion</span></label><p class="a11y-option__desc">Stop all animations.</p></div>
+      <div class="a11y-option"><label class="toggle"><input type="checkbox" class="toggle__input" id="a11y-hc"><span class="toggle__track"><span class="toggle__dot"></span></span><span class="toggle__label">High Contrast</span></label><p class="a11y-option__desc">Improves UI contrast.</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Collapsible CP groups
+  document.querySelectorAll('.control-panel__group-header').forEach(function(btn){
+    var chevron=btn.querySelector('svg.lexicon-icon:last-child');
+    if(chevron) chevron.style.transition='transform 150ms ease';
+    var group=btn.parentElement;
+    var items=group?Array.from(group.querySelectorAll('.control-panel__item')):[];
+    if(btn.getAttribute('aria-expanded')==='false'){items.forEach(function(el){el.style.display='none';});if(chevron) chevron.style.transform='rotate(-90deg)';}
+    btn.addEventListener('click',function(){var next=btn.getAttribute('aria-expanded')==='false';btn.setAttribute('aria-expanded',String(next));items.forEach(function(el){el.style.display=next?'':'none';});if(chevron) chevron.style.transform=next?'':'rotate(-90deg)';});
+  });
+
+  // Panel toggle
+  (function(){
+    var toggle=document.getElementById('cp-toggle');
+    var toggleIcon=document.getElementById('cp-toggle-icon');
+    var close=document.getElementById('cp-close');
+    function setOpen(open){document.body.classList.toggle('cp-collapsed',!open);if(toggle) toggle.setAttribute('aria-expanded',String(open));if(toggleIcon){var use=toggleIcon.querySelector('use');if(use) use.setAttribute('href',open?'#product-menu-open':'#product-menu-closed');}}
+    if(toggle) toggle.addEventListener('click',function(){setOpen(document.body.classList.contains('cp-collapsed'));});
+    if(close) close.addEventListener('click',function(){setOpen(false);});
+  })();
+
+  // Dark/light
+  (function(){
+    var SKINS=['light','light-hc','dark','dark-hc'];
+    var btn=document.getElementById('cp-theme-toggle');
+    var icon=document.getElementById('cp-theme-icon');
+    if(!btn) return;
+    function current(){try{return localStorage.getItem('vanilla-skin')||'light';}catch(e){return 'light';}}
+    function render(){var isDark=current().indexOf('dark')===0;var use=icon.querySelector('use');if(use) use.setAttribute('href',isDark?'#sun':'#moon');btn.setAttribute('aria-label',isDark?'Switch to light mode':'Switch to dark mode');}
+    btn.addEventListener('click',function(){var next=current().indexOf('dark')===0?'light':'dark';var r=document.documentElement;SKINS.forEach(function(c){r.classList.remove(c);});r.classList.add(next);try{localStorage.setItem('vanilla-skin',next);}catch(e){}render();});
+    render();
+  })();
+
+  function setActive(e){document.querySelectorAll('.control-panel__item.is-active').forEach(function(el){el.classList.remove('is-active');});e.currentTarget.classList.add('is-active');}
+
+  // User menu
+  (function(){
+    var trigger=document.getElementById('user-menu-trigger');
+    var menu=trigger?trigger.closest('.user-menu'):null;
+    if(!trigger||!menu) return;
+    trigger.addEventListener('click',function(){var open=menu.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(open));});
+    document.addEventListener('click',function(e){if(!menu.contains(e.target)){menu.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');}});
+  })();
+
+  // CP picker
+  (function(){
+    var btn=document.getElementById('cp-picker-btn');
+    var menu=document.getElementById('cp-global-menu');
+    function close(){menu.hidden=true;btn.setAttribute('aria-expanded','false');document.removeEventListener('click',onOut,true);}
+    function onOut(e){if(!btn.contains(e.target)&&!menu.contains(e.target)) close();}
+    btn.addEventListener('click',function(e){e.stopPropagation();if(menu.hidden){menu.hidden=false;btn.setAttribute('aria-expanded','true');document.addEventListener('click',onOut,true);}else close();});
+  })();
+
+  // Accessibility modal
+  (function(){
+    var SKINS=['light','light-hc','dark','dark-hc'];
+    var root=document.documentElement;
+    var modal=document.getElementById('a11y-modal');
+    var closeBtn=document.getElementById('a11y-close');
+    var userA11y=document.getElementById('user-menu-a11y');
+    var a11yTrigger=document.getElementById('a11y-trigger');
+    var lastFocus=null;
+    function getSkin(){try{return localStorage.getItem('vanilla-skin')||'light';}catch(e){return 'light';}}
+    function setSkin(s){SKINS.forEach(function(c){root.classList.remove(c);});root.classList.add(s);try{localStorage.setItem('vanilla-skin',s);}catch(e){}}
+    function openModal(){lastFocus=document.activeElement;modal.hidden=false;}
+    function closeModal(){modal.hidden=true;if(lastFocus) lastFocus.focus();}
+    if(a11yTrigger) a11yTrigger.addEventListener('click',openModal);
+    if(userA11y) userA11y.addEventListener('click',openModal);
+    if(closeBtn) closeBtn.addEventListener('click',closeModal);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closeOverlay('impact-overlay');closeOverlay('detail-overlay');}});
+    var store={};try{store=JSON.parse(localStorage.getItem('vanilla-a11y')||'{}');}catch(_){}
+    document.querySelectorAll('.toggle__input[data-a11y]').forEach(function(cb){var key=cb.getAttribute('data-a11y');cb.checked=!!store[key];root.classList.toggle('a11y-'+key,!!store[key]);cb.addEventListener('change',function(){store[key]=cb.checked;try{localStorage.setItem('vanilla-a11y',JSON.stringify(store));}catch(_){}root.classList.toggle('a11y-'+key,cb.checked);});});
+    var hcCb=document.getElementById('a11y-hc');
+    if(hcCb){hcCb.checked=getSkin().indexOf('-hc')>-1;hcCb.addEventListener('change',function(){var b=getSkin().indexOf('dark')===0?'dark':'light';setSkin(b+(hcCb.checked?'-hc':''));});}
+  })();
+
+  // ── Tab switching ──
+  function switchTab(e) {
+    var btn = e.currentTarget || e.target;
+    var tabId = btn.dataset.tab;
+    switchTabById(tabId);
+  }
+
+  function switchTabById(tabId, assetType) {
+    // Deactivate all tabs and views
+    document.querySelectorAll('.dl-tab').forEach(function(t){ t.classList.remove('is-active'); t.setAttribute('aria-selected','false'); });
+    document.querySelectorAll('.dl-view').forEach(function(v){ v.classList.remove('is-active'); });
+    // Activate target
+    var targetTab = document.querySelector('[data-tab="' + tabId + '"]');
+    var targetView = document.getElementById(tabId);
+    if(targetTab){ targetTab.classList.add('is-active'); targetTab.setAttribute('aria-selected','true'); }
+    if(targetView){ targetView.classList.add('is-active'); }
+    // Scroll back to top
+    var content = document.querySelector('.dl-content');
+    if(content) content.scrollTop = 0;
+    // If assets tab opened with a type filter
+    if(tabId === 'tab-assets' && assetType) {
+      var btn = document.querySelector('.dl-type-btn.is-active');
+      if(btn) btn.classList.remove('is-active');
+      document.querySelectorAll('.dl-type-btn').forEach(function(b){
+        if(b.textContent.trim().startsWith(assetType)){
+          b.classList.add('is-active');
+          document.getElementById('assets-title').textContent = assetType;
+        }
+      });
+    }
+  }
+
+  // ── Asset type filter ──
+  function filterAssets(e, type) {
+    document.querySelectorAll('.dl-type-btn').forEach(function(b){ b.classList.remove('is-active'); });
+    e.currentTarget.classList.add('is-active');
+    document.getElementById('assets-title').textContent = type;
+  }
+
+  // ── Overlays ──
+  function openOverlay(id){ document.getElementById(id).classList.add('is-open'); }
+  function closeOverlay(id){ document.getElementById(id).classList.remove('is-open'); }
+
+  function toggleSettingsSection() {
+    var sec = document.getElementById('settings-section');
+    var expanded = sec.classList.toggle('is-collapsed');
+    sec.querySelector('.settings-section__toggle').setAttribute('aria-expanded', String(!expanded));
+  }
+
+  function openDetailPanel(name, type, icon){
+    document.getElementById('detail-title').textContent = name;
+    document.getElementById('detail-meta').textContent = type + ' · Draft · Last published 15 May 2025';
+    document.getElementById('detail-icon').innerHTML = '<svg class="lexicon-icon"><use href="#' + icon + '"></use></svg>';
+    openOverlay('detail-overlay');
+  }
+</script>
+
+</body>
+</html>
